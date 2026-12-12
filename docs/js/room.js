@@ -692,13 +692,20 @@ function blockRect(center, w, h, fr) {
   return rectAt(center[0], center[1], eu, ev);
 }
 
-/** ハッチの文字：行き先の名前と金額（別の区分なら区分名、上下なら矢印）。 */
+/**
+ * 入るまで伏せる（作者の決定 2026-12-12「A・B」）：まだ訪れていない部屋の金額と寸法は、行き先ラベルにも、
+ * 仕切りや開口の向こうに見える壁の文字にも出さない。main.js が判定の関数を渡す（渡されなければ、すべて見せる）。
+ */
+let isRevealed = () => true;
+export function setRevealCheck(fn) { isRevealed = fn || (() => true); }
+
+/** ハッチの文字：行き先の名前（訪れた部屋なら金額も。別の区分なら区分名、上下なら矢印）。 */
 function hatchLabelLines(h, to, maxEm) {
   const lines = [];
   if (h.kind === 'up') lines.push('↑ 上へ');
   if (h.kind === 'down') lines.push('↓ 下へ');
   lines.push(...wrapName(to.name, maxEm, 3));
-  lines.push(formatYen(to.value));
+  if (isRevealed(to.id)) lines.push(formatYen(to.value));
   if (!h.sameSection) lines.push(`別の区分「${to.sectionName}」`);
   return lines;
 }
@@ -1025,9 +1032,10 @@ function buildTexts(R, L, fw, keys, out, full) {
     }
     // 最初の部屋（予備費＝ちょうど1兆円）は、費目名ではなく「この部屋が 1兆円」を大きく出す（物差しになる金額が主役。費目名は小さく添える）
     const isUnitRoom = room.name === '予備費';
-    const amtText = isUnitRoom ? '1兆円' : formatYen(room.value);
+    const shown = isRevealed(room.id);
+    const amtText = isUnitRoom ? '1兆円' : shown ? formatYen(room.value) : '？';
     const amtK = isUnitRoom ? 1.15 : 0.62;
-    const infoText = isUnitRoom ? `費目は「予備費」　${formatDims(room)}` : info;
+    const infoText = isUnitRoom ? `費目は「予備費」　${formatDims(room)}` : shown ? info : `${room.sectionName}${room.selfSection ? '' : 'の費目'}`;
     let lines = null;
     const sizeOf = (F) => {
       lines = isUnitRoom ? ['この部屋が'] : wrapName(room.name, Math.max(4, (f.uLen * 0.85) / F), 3);

@@ -9,6 +9,7 @@ import {
   roomColors, createRoom3D, disposeRoom3D, dressRoom, reorientRoom, makeWallMaterial, setHatchState, highlightHatch,
   hatchLights, setLightUniforms, applyRoomLight, lightAtCPU, BG_INSIDE, formatAmount, listHeading, unitText, unitFrameOf, UNIT, HILITE, SEE,
 } from './room.js';
+import { setRevealCheck } from './room.js';
 import { buildTransit, buildWalk, homeOf, frameTurns, dirOf, yawOf, pitchOf, mixAngle, standEye, floorSpot, floorMargin, overFloorHole, MIN_FLOOR_CLEAR } from './motion.js';
 import { createMinimap } from './minimap.js';
 import { buildOutside } from './outside.js';
@@ -21,6 +22,11 @@ import { applyHier, HIER, HA, HB } from './hierarchy.js';
 THREE.ColorManagement.enabled = false; // 色は palette.js の16進のまま（光はシェーダの中で掛ける）
 
 const params = new URLSearchParams(location.search);
+// 入るまで伏せる（A・B）：訪れた部屋と、いま向かっている部屋だけ、金額と寸法を見せる。?reveal=all で伏せない（検査用）
+const REVEAL_ALL = params.get('reveal') === 'all';
+let revealState = null, revealExtra = null;
+const revealed = (id) => REVEAL_ALL || !revealState || revealState.visited.has(id) || id === revealState.roomId || id === revealExtra;
+setRevealCheck(revealed);
 const still = params.get('still') === '1';
 const minOku = params.has('min') ? Number(params.get('min')) : undefined;
 const START = params.get('room') || '予備費';
@@ -122,6 +128,7 @@ async function main() {
     visited: new Set(), passed: new Set(), trail: [], moves: 0, walks: 0, hover: null, selected: null, tipAtHatch: false, anim: null, reorienting: null,
     orbit: { theta: 0, phi: 0.42, dist: L.edge * 1.75 }, saved: null, lights: [], adapt: null, frames: 0, touchSelect: false, visibleNow: new Set(),
   };
+  revealState = S; // 入るまで伏せる判定に、訪れた部屋の記録を渡す
   const neighborsOf = (id) => [...new Set(L.byId.get(id).hatches.map((h) => h.to))];
   const hatchById = (id) => hatchMap.get(id);
   const pairKey = (h) => `${Math.min(h.fromIndex, h.toIndex)}|${Math.max(h.fromIndex, h.toIndex)}`;
@@ -315,7 +322,10 @@ async function main() {
       const on = sec.id === r.sectionId, rooms = TREE_ROOMS.get(sec.id);
       const single = rooms.length === 1 && rooms[0].selfSection;
       h += row(`tsec${on ? ' on' : ''}${on && single ? ' here' : ''}`, sec.name, formatYen(sec.value), `<span class="sw" style="--c:${sectionColor(sec.name)}"></span>`);
-      if (on && !single) for (const x of rooms) h += row(`leaf${x.id === r.id ? ' here' : S.visited.has(x.id) ? ' seen' : ''}`, x.name, formatYen(x.value), `<span class="dot">${x.id === r.id ? '●' : ''}</span>`);
+      if (on && !single) for (const x of rooms) {
+        const open = revealed(x.id);
+        h += row(`leaf${x.id === r.id ? ' here' : open ? ' seen' : ' hid'}`, open ? x.name : '？？？', open ? formatYen(x.value) : '', `<span class="dot">${x.id === r.id ? '●' : ''}</span>`);
+      }
     }
     h += `<div class="foot">訪れた部屋 ${S.visited.size} / ${L.rooms.length}</div>`;
     treeEl.innerHTML = h;
@@ -389,8 +399,8 @@ async function main() {
     const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; tipEl.appendChild(d); return d; };
     add('kind', kindText(h));
     add('name', to.name);
-    add('amt', formatYen(to.value));
-    add('sub', `${to.sectionName}・${formatDims(to)}`);
+    if (revealed(to.id)) { add('amt', formatYen(to.value)); add('sub', `${to.sectionName}・${formatDims(to)}`); }
+    else { add('amt', '？'); add('sub', `${to.sectionName}・大きさは、入ると分かります`); }
     add('state' + (S.visited.has(h.to) ? ' is-visited' : ' is-new'), stateText(h));
     // タッチでは、1回目のタップで行き先を出し、「ここへ進む」かもう一度のタップで移動する（R002-06）
     if (S.touchSelect && S.selected === h.id) {
@@ -453,7 +463,7 @@ async function main() {
   function hatchLabel(h) {
     const to = L.byId.get(h.to);
     const dir = h.kind === 'up' ? '上の部屋へ' : h.kind === 'down' ? '下の部屋へ' : '隣の部屋へ';
-    return `${dir}：${to.name}、${formatYen(to.value)}、${h.sameSection ? '同じ区分' : `別の区分「${to.sectionName}」`}。${stateText(h)}`;
+    return `${dir}：${to.name}、${revealed(to.id) ? formatYen(to.value) : '金額は入ると分かります'}、${h.sameSection ? '同じ区分' : `別の区分「${to.sectionName}」`}。${stateText(h)}`;
   }
   function buildNav() {
     navList.innerHTML = '';
@@ -518,6 +528,7 @@ async function main() {
     const tr = buildTransit({ from, to, h, pos: S.pos, yaw: S.yaw, pitch: S.pitch, wall: L.cfg.wall });
     if (HB && S.seeSecs) S.seeSecs.add(to.sectionId); // 行き先の区分も、仕切り越しに見える形で用意しておく
     ensure(to.id);
+    revealExtra = to.id; // 向かっている部屋は、着く前に用意するので、先に明かしておく
     dressRoom(R(to.id), L, dirOf(tr.end.yaw, 0), true); // 着いたときの向きで（着いてから作り直さない）
     if (S.selected) highlight(S.selected, false);
     if (S.hover) highlight(S.hover, false);
@@ -1170,6 +1181,7 @@ async function main() {
       const tr = buildTransit({ from, to, h, pos: S.pos, yaw: S.yaw, pitch: S.pitch, wall: L.cfg.wall });
       if (HB && S.seeSecs) S.seeSecs.add(to.sectionId);
       ensure(to.id);
+      revealExtra = to.id;
       dressRoom(R(to.id), L, dirOf(tr.end.yaw, 0), true);
       const st = tr.at(u);
       S.pos = st.pos; S.yaw = st.yaw; S.pitch = st.pitch;
