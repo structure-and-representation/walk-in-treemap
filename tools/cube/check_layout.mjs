@@ -12,11 +12,18 @@
 //   9. 予備費の部屋は内側にあり、6つの面すべてにハッチがある。縦横高さの比は cubeTol（1.15）以下
 // あわせて、部屋の形の指標（縦横高さの比の最悪値・中央値、比が3と2を超える部屋の数、いちばん短い辺）を出す。
 // --compare <layout3d.js のパス> で、別の版（改良前など）の指標と並べた表を出す（検査はこの版だけ）。
+// --hier a|b で、階層の見せ方の案（docs/js/hierarchy.js）を当てたあとの分割を同じ項目で調べ、案ごとの項目を足す（ハッチは
+// ページと同じく hatchsize.js で 1.2m 角にそろえてから）：
+//   案A：部屋の箱の体積は元のまま金額に比例（全体は広がる）、区分の境のすきま = d(a)+d(b)、同じ区分の部屋は接したまま、
+//        別の区分へのハッチはすべてトンネル（長さ = すきま + 0.4m）
+//   案B：同じ区分で接する組には、両側の部屋に仕切りがある。同じ面の仕切りが重ならない。同じ区分へのハッチは仕切りの中にある
 // 失敗が1件でもあれば終了コード 1。
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { buildRooms } from '../../docs/js/layout3d.js';
+import { applyHier } from '../../docs/js/hierarchy.js';
+import { normalizeHatches } from '../../docs/js/hatchsize.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -26,12 +33,19 @@ let comparePath = null;
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--minOku') opt.minOku = Number(args[++i]);
   if (args[i] === '--compare') comparePath = resolve(process.cwd(), args[++i]);
+  if (args[i] === '--hier') opt.hier = args[++i];
+  if (args[i] === '--thick') opt.thick = Number(args[++i]);
 }
+const hierMode = opt.hier ?? null; delete opt.hier;
+const thickOpt = opt.thick; delete opt.thick;
 const asJson = args.includes('--json');
 
 const data = JSON.parse(readFileSync(resolve(root, 'docs/data/budget.json'), 'utf8'));
 const t0 = performance.now();
 const L = buildRooms(data, opt);
+const original = hierMode ? new Map(L.rooms.map((r) => [r.id, { box: { min: [...r.box.min], max: [...r.box.max] }, volume: r.volume }])) : null;
+const hierInfo = hierMode ? applyHier(L, hierMode, thickOpt ? { thick: thickOpt } : {}) : null;
+const norm = hierMode ? normalizeHatches(L) : null;
 const ms = performance.now() - t0;
 const fails = [];
 const ok = (cond, msg) => { if (!cond) fails.push(msg); };
@@ -42,7 +56,8 @@ const sumVol = L.rooms.reduce((a, r) => a + r.volume, 0);
 const sumOku = L.rooms.reduce((a, r) => a + r.value, 0);
 ok(rel(sumVol, data.total * L.cfg.m3PerOku) < 1e-9, `体積の合計 ${sumVol} ≠ 総額 ${data.total}億円 × 0.1㎥`);
 ok(rel(L.m3PerOku, L.cfg.m3PerOku) < 1e-5, `体積の係数 ${L.m3PerOku} が 0.1㎥/億円 から離れすぎ`);
-ok(rel(L.edge ** 3, sumVol) < 1e-9, `全体の立方体 ${L.edge ** 3} ≠ ${sumVol}`);
+if (hierMode === 'a') ok(L.edge ** 3 > sumVol && rel(L.edge, L.hier.edgeBefore * L.hier.sc) < 1e-12, `案A：全体の外形 ${L.edge}`);
+else ok(rel(L.edge ** 3, sumVol) < 1e-9, `全体の立方体 ${L.edge ** 3} ≠ ${sumVol}`);
 ok(Math.abs(sumOku - L.totalOku) < 1e-6, `部屋の金額の合計 ${sumOku} ≠ ${L.totalOku}`);
 ok(Math.abs(L.totalOku - data.total) <= 10, `データの総額 ${data.total} と内訳の合計 ${L.totalOku} の差が10億円を超える`);
 
@@ -152,6 +167,64 @@ function metricsOf(L, data) {
   };
 }
 
+// 案ごとの項目
+let hierReport = null;
+if (hierMode === 'a') {
+  const secById = new Map(L.sections.map((s) => [s.id, s]));
+  let gapErr = 0, touchErr = 0, maxVolChange = 0, maxAxis = 0;
+  for (const r of L.rooms) {
+    const o = original.get(r.id);
+    maxVolChange = Math.max(maxVolChange, rel(r.volume, o.volume));
+    for (let k = 0; k < 3; k++) maxAxis = Math.max(maxAxis, Math.abs((r.box.max[k] - r.box.min[k]) / (o.box.max[k] - o.box.min[k]) - 1));
+  }
+  // 元の分割で接していた組が、案A でどう向き合うか
+  for (let i = 0; i < L.rooms.length; i++) for (let j = i + 1; j < L.rooms.length; j++) {
+    const a = L.rooms[i], b = L.rooms[j], oa = original.get(a.id).box, ob = original.get(b.id).box;
+    for (let k = 0; k < 3; k++) {
+      const sgn = Math.abs(oa.max[k] - ob.min[k]) < 1e-6 ? 1 : Math.abs(ob.max[k] - oa.min[k]) < 1e-6 ? -1 : 0;
+      if (!sgn) continue;
+      const o = [0, 1, 2].filter((x) => x !== k);
+      if (!o.every((x) => Math.min(oa.max[x], ob.max[x]) - Math.max(oa.min[x], ob.min[x]) > 1e-6)) continue;
+      const gap = sgn > 0 ? b.box.min[k] - a.box.max[k] : a.box.min[k] - b.box.max[k];
+      const want = a.sectionId === b.sectionId ? 0 : secById.get(a.sectionId).inset + secById.get(b.sectionId).inset;
+      if (Math.abs(gap - want) > 1e-9) { (a.sectionId === b.sectionId ? touchErr++ : gapErr++); fails.push(`案A：すきまが違う ${a.id} / ${b.id} ${gap} ≠ ${want}`); }
+    }
+  }
+  const cross = L.hatches.filter((h) => !h.sameSection);
+  const noTunnel = cross.filter((h) => !h.tunnel).length;
+  ok(!noTunnel, `案A：トンネルのない別の区分へのハッチ ${noTunnel}`);
+  ok(maxVolChange < 1e-9, `案A：部屋の体積が変わった（最大相対 ${maxVolChange}）`);
+  for (const h of cross) if (h.tunnel) ok(Math.abs(h.tunnel.total - Math.abs(h.planeTo - h.planeFrom)) < 1e-9 && h.tunnel.from > 0.2 && h.tunnel.to > 0.2, `案A：トンネルの長さ ${h.id}`);
+  const T = cross.map((h) => h.tunnel.total).sort((a, b) => a - b);
+  hierReport = { ...L.hier, gapErrors: gapErr, touchErrors: touchErr, maxRoomVolumeChange: maxVolChange, maxAxisChange: maxAxis, crossHatches: cross.length / 2,
+    tunnelQuartiles: [T[0], T[Math.floor(T.length / 4)], T[Math.floor(T.length / 2)], T[Math.floor(T.length * 3 / 4)], T[T.length - 1]], hatchExceptions: norm.exceptions.length };
+}
+if (hierMode === 'b') {
+  let missing = 0, partOverlap = 0, hatchOut = 0, pairs = 0;
+  for (const r of L.rooms) {
+    const ps = r.partitions;
+    for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
+      const a = ps[i], b = ps[j];
+      if (a.axis !== b.axis || a.sign !== b.sign) continue;
+      if ([0, 1].every((q) => Math.min(a.hi[q], b.hi[q]) - Math.max(a.lo[q], b.lo[q]) > 1e-6)) { partOverlap++; fails.push(`案B：仕切りが重なる ${r.id} → ${a.to} / ${b.to}`); }
+    }
+    for (const h of r.hatches.filter((x) => x.sameSection)) {
+      const p = ps.find((q) => q.to === h.to && q.axis === h.axisIndex);
+      if (!p) { missing++; fails.push(`案B：同じ区分へのハッチに仕切りがない ${h.id}`); continue; }
+      if (!h.other.every((k, i) => h.center[k] - h.hole / 2 >= p.lo[i] - 1e-6 && h.center[k] + h.hole / 2 <= p.hi[i] + 1e-6)) { hatchOut++; fails.push(`案B：ハッチが仕切りからはみ出す ${h.id}`); }
+    }
+  }
+  for (const l of L.links) {
+    const a = L.byId.get(l.a), b = L.byId.get(l.b);
+    if (a.sectionId !== b.sectionId) continue;
+    pairs++;
+    const big = l.sideMin > 0.1;
+    if (big && (!a.partitions.some((p) => p.to === b.id) || !b.partitions.some((p) => p.to === a.id))) { missing++; fails.push(`案B：接する組の片側に仕切りがない ${a.id} / ${b.id}`); }
+  }
+  const per = L.sections.map((s) => ({ name: s.name, rooms: L.rooms.filter((r) => r.sectionId === s.id).length, partitions: L.rooms.filter((r) => r.sectionId === s.id).reduce((n, r) => n + r.partitions.length, 0) / 2 }));
+  hierReport = { mode: 'b', sameSectionPairs: pairs, partitionPairs: L.hier.partitions, partitionOverlaps: partOverlap, missing, hatchOutside: hatchOut, sections: per.sort((x, y) => y.rooms - x.rooms) };
+}
+
 const small = L.rooms.filter((r) => r.value < L.cfg.minOku).map((r) => `${r.id} ${r.value}`);
 const minEdge = Math.min(...L.rooms.map((r) => Math.min(...r.size)));
 const yobi = L.rooms.find((r) => r.name === '予備費');
@@ -163,7 +236,7 @@ const result = {
   hatchesPerRoom: { min: Math.min(...L.rooms.map((r) => r.hatches.length)), max: Math.max(...L.rooms.map((r) => r.hatches.length)) },
   yobihi: yobi && yobi.size.map((v) => +v.toFixed(2)),
   roomsBelowMin: small, warnings: L.warnings, fails,
-  minHatchFace: +minHatchFace.toFixed(2), minHole: +minHole.toFixed(2), metrics: M,
+  minHatchFace: +minHatchFace.toFixed(2), minHole: +minHole.toFixed(2), metrics: M, hier: hierReport,
 };
 if (asJson) console.log(JSON.stringify(result, null, 2));
 else {
@@ -178,6 +251,7 @@ else {
   console.log('比の大きい部屋：\n    ' + M.worst5.join('\n    '));
   for (const w of L.warnings) console.log('  注: ' + w);
   if (small.length) console.log('  下限未満の部屋（まとめた結果）: ' + small.join(', '));
+  if (hierReport) console.log(`案${hierMode.toUpperCase()}: ` + JSON.stringify(hierReport, (k, v) => (typeof v === 'number' ? +v.toFixed(4) : v)));
   console.log(fails.length ? `失敗 ${fails.length}:\n  ` + fails.slice(0, 30).join('\n  ') : 'すべて通過');
 }
 if (comparePath) {

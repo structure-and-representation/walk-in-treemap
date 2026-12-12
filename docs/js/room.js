@@ -59,12 +59,21 @@ export const LOOK = { k: 9.0, amb: LEVEL.amb, haze: 45.0, hazeMax: 0.30, neighbo
   roomKMin: LEVEL.roomKMin, roomKFrom: 3, roomKTo: 14, topMin: LEVEL.topMin, cap: LEVEL.cap, reach: LEVEL.reach, hazeK: LEVEL.haze, grid: LEVEL.grid };
 export const BG_INSIDE = SPACE.background;
 
-export function makeWallMaterial() {
+/**
+ * 壁・床・天井の材質。glass（案B の仕切り）を渡すと、同じ光・目盛りの半透明の面（属性 aAlpha が不透明度。目盛りの線は濃く）にする。
+ * glass.uniforms に壁の材質の uniforms を渡すと共有する（光の更新が両方に効く）。
+ */
+export function makeWallMaterial(opts = null) {
+  const glass = opts?.glass ? opts : null;
+  // see（案B）：今いる区分のほかの部屋（仕切りの向こう）は、隣の部屋ほど明るくしない（uSeeK：隣の部屋の明るさへの寄せ方）
+  const SEEB = !!opts?.see;
   const hp = Array.from({ length: MAX_HATCH_LIGHTS }, () => new THREE.Vector4(0, -999, 0, 1));
   const hc = Array.from({ length: MAX_HATCH_LIGHTS }, () => new THREE.Vector3(0, 0, 0));
   const hn = Array.from({ length: MAX_HATCH_LIGHTS }, () => new THREE.Vector3(0, 1, 0));
+  const G = !!glass;
   return new THREE.ShaderMaterial({
-    uniforms: {
+    uniforms: opts?.uniforms ?? {
+      ...(SEEB ? { uSecMin: { value: new THREE.Vector3(1e9, 1e9, 1e9) }, uSecMax: { value: new THREE.Vector3(-1e9, -1e9, -1e9) }, uSeeK: { value: 0.3 } } : {}),
       uDim: { value: 1 }, uAdapt: { value: 1 },
       uCurMin: { value: new THREE.Vector3() }, uCurMax: { value: new THREE.Vector3() },
       uHatchPos: { value: hp }, uHatchCol: { value: hc }, uHatchN: { value: hn }, uHatchCount: { value: 0 },
@@ -73,10 +82,10 @@ export function makeWallMaterial() {
       uTopMin: { value: LOOK.topMin }, uRoomK: { value: 1 }, uCap: { value: LOOK.cap }, uReach: { value: LOOK.reach }, uHazeK: { value: LOOK.hazeK }, uGrid: { value: LOOK.grid }, uGridOn: { value: 1 }, uLines: { value: 1 },
     },
     vertexShader: /* glsl */`
-      attribute vec3 color; attribute vec2 aGrid; attribute vec2 aExt; attribute vec3 aN; attribute vec3 aRoomMin; attribute vec3 aRoomMax;
+      attribute vec3 color; attribute vec2 aGrid; attribute vec2 aExt; attribute vec3 aN; attribute vec3 aRoomMin; attribute vec3 aRoomMax;${G ? ' attribute float aAlpha; varying float vAlpha;' : ''}
       varying vec3 vColor; varying vec2 vGrid; varying vec2 vExt; varying float vDist; varying vec3 vWorld; varying vec3 vN; varying vec3 vRMin; varying vec3 vRMax;
       void main() {
-        vColor = color; vGrid = aGrid; vExt = aExt; vN = aN; vRMin = aRoomMin; vRMax = aRoomMax;
+        vColor = color; vGrid = aGrid; vExt = aExt; vN = aN; vRMin = aRoomMin; vRMax = aRoomMax;${G ? ' vAlpha = aAlpha;' : ''}
         vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vDist = -mv.z;
@@ -89,8 +98,9 @@ export function makeWallMaterial() {
       uniform vec4 uHatchPos[MAXH]; uniform vec3 uHatchCol[MAXH]; uniform vec3 uHatchN[MAXH]; uniform int uHatchCount;
       uniform float uK; uniform float uAmb; uniform float uHaze; uniform float uHazeMax; uniform vec3 uLightCol;
       uniform float uNeighbor; uniform float uBGain; uniform float uTop;
+      ${SEEB ? 'uniform vec3 uSecMin; uniform vec3 uSecMax; uniform float uSeeK;' : ''}
       uniform float uRoomK; uniform float uTopMin; uniform float uCap; uniform float uReach; uniform float uHazeK; uniform float uGrid; uniform float uGridOn; uniform float uLines;
-      varying vec3 vColor; varying vec2 vGrid; varying vec2 vExt; varying float vDist; varying vec3 vWorld; varying vec3 vN; varying vec3 vRMin; varying vec3 vRMax;
+      varying vec3 vColor; varying vec2 vGrid; varying vec2 vExt; varying float vDist; varying vec3 vWorld; varying vec3 vN; varying vec3 vRMin; varying vec3 vRMax;${G ? ' varying float vAlpha;' : ''}
       float lines(vec2 g, float stepM, float hw) {
         vec2 d = abs(fract(g / stepM + 0.5) - 0.5) * stepM;
         vec2 fw = fwidth(g);
@@ -150,7 +160,7 @@ export function makeWallMaterial() {
           light = mix(neighbor, light, uAdapt);
           addc *= uAdapt;
         } else {
-          light = neighbor;
+          ${SEEB ? 'bool inSec = all(greaterThan(vRMin, uSecMin - 0.01)) && all(lessThan(vRMax, uSecMax + 0.01)); light = inSec ? mix(light, neighbor, uSeeK) : neighbor;' : 'light = neighbor;'}
         }
         light = 1.3 * (vec3(1.0) - exp(-light / 1.05));
         vec3 c = base * light * ao + addc;
@@ -161,9 +171,10 @@ export function makeWallMaterial() {
         float hTop = exp(-(vRMax.y - vWorld.y) / (uK * 1.2));
         vec3 hazeCol = mix(vColor * 0.35, mix(vColor, uLightCol, 0.6) * 1.05, 0.25 + 0.75 * hTop);
         c = mix(c, hazeCol * uHazeK, hz);
-        gl_FragColor = vec4(c * uDim, 1.0);
+        gl_FragColor = vec4(c * uDim, ${G ? 'clamp(vAlpha + 0.55 * l10 + 0.35 * l1, 0.0, 1.0)' : '1.0'});
       }`,
-    side: THREE.FrontSide,
+    side: G ? (glass.side ?? THREE.DoubleSide) : THREE.FrontSide,
+    ...(G ? { transparent: true, depthWrite: false } : {}),
   });
 }
 
@@ -278,6 +289,83 @@ function faceMesh(room, f, holes, hex, material) {
   return mesh;
 }
 
+// ---------------------------------------------------------------- 案B：見通せる仕切り（hierarchy.js の markSeeThrough）
+/** 面の上の長方形（uv）の並びから、faceMesh と同じ属性のジオメトリを作る。alpha があれば属性 aAlpha（仕切りの半透明の面） */
+function rectsGeometry(room, f, rects, hex, alpha = null) {
+  const m = room.inner.min, M = room.inner.max;
+  const [i0, i1] = [0, 1, 2].filter((k) => k !== f.k);
+  const c = new THREE.Color(hex);
+  const pos = [], grid = [], ext = [], col = [], nrm = [], rmin = [], rmax = [], al = [];
+  for (const r of rects) {
+    const q = [[r.u0, r.v0], [r.u1, r.v0], [r.u1, r.v1], [r.u0, r.v0], [r.u1, r.v1], [r.u0, r.v1]];
+    for (const uv of q) {
+      const p = toWorld(f, uv);
+      pos.push(...p); grid.push(p[i0] - m[i0], p[i1] - m[i1]); ext.push(M[i0] - m[i0], M[i1] - m[i1]);
+      col.push(c.r, c.g, c.b); nrm.push(...f.n); rmin.push(...m); rmax.push(...M);
+      if (alpha != null) al.push(alpha);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aGrid', new THREE.Float32BufferAttribute(grid, 2));
+  g.setAttribute('aExt', new THREE.Float32BufferAttribute(ext, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('aN', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('aRoomMin', new THREE.Float32BufferAttribute(rmin, 3));
+  g.setAttribute('aRoomMax', new THREE.Float32BufferAttribute(rmax, 3));
+  if (alpha != null) g.setAttribute('aAlpha', new THREE.Float32BufferAttribute(al, 1));
+  g.computeBoundingSphere();
+  return g;
+}
+/** 面の長方形から、cut（仕切り・開口の長方形）を除いた残りを、格子に切った長方形の並びで返す（穴が面の縁に接しても確かに抜ける） */
+function solidRects(f, cuts) {
+  const hu = f.uLen / 2, hv = f.vLen / 2;
+  const cl = (v, a) => clamp(v, -a, a);
+  const us = [...new Set([-hu, hu, ...cuts.flatMap((r) => [cl(r.u0, hu), cl(r.u1, hu)])])].sort((a, b) => a - b);
+  const vs = [...new Set([-hv, hv, ...cuts.flatMap((r) => [cl(r.v0, hv), cl(r.v1, hv)])])].sort((a, b) => a - b);
+  const out = [];
+  for (let j = 0; j + 1 < vs.length; j++) {
+    let run = null;
+    for (let i = 0; i + 1 < us.length; i++) {
+      const cu = (us[i] + us[i + 1]) / 2, cv = (vs[j] + vs[j + 1]) / 2;
+      const cut = us[i + 1] - us[i] < 1e-6 || vs[j + 1] - vs[j] < 1e-6 || cuts.some((r) => cu > r.u0 && cu < r.u1 && cv > r.v0 && cv < r.v1);
+      if (cut) { if (run) { out.push(run); run = null; } continue; }
+      if (run) run.u1 = us[i + 1]; else run = { u0: us[i], u1: us[i + 1], v0: vs[j], v1: vs[j + 1] };
+    }
+    if (run) out.push(run);
+  }
+  return out;
+}
+/** 仕切りの長方形（hierarchy.js の partition）を面の uv に */
+function partitionRect(f, p) {
+  const a = [0, 0, 0], b = [0, 0, 0];
+  a[p.axis] = b[p.axis] = f.c[f.k];
+  a[p.other[0]] = p.lo[0]; a[p.other[1]] = p.lo[1]; b[p.other[0]] = p.hi[0]; b[p.other[1]] = p.hi[1];
+  const la = toLocal(f, a), lb = toLocal(f, b);
+  return { u0: Math.min(la[0], lb[0]), u1: Math.max(la[0], lb[0]), v0: Math.min(la[1], lb[1]), v1: Math.max(la[1], lb[1]), p };
+}
+/** 仕切りの見え方（案B）。alpha：半透明の面の不透明度（0 なら面を作らない）。frame：部屋の境の枠の幅（m） */
+export const SEE = { floor: 0.9, wall: 0.06, ceiling: 0, frame: 0.03, frameDl: -0.02, frameK: 0.55, textDim: 0.18 };
+/** 仕切りの枠：長方形の4辺に、面から壁の厚みの半分（境まで）の深さの細い角柱。部屋ごとに1つのジオメトリにまとめる */
+function frameGeometry(f, rects, depth, w) {
+  const pos = [];
+  const quad = (A, B, C, D) => pos.push(...A, ...B, ...C, ...A, ...C, ...D);
+  for (const r of rects) {
+    const edges = [[[r.u0, r.v0], [r.u1, r.v0], [0, 1]], [[r.u0, r.v1], [r.u1, r.v1], [0, -1]], [[r.u0, r.v0], [r.u0, r.v1], [1, 0]], [[r.u1, r.v0], [r.u1, r.v1], [-1, 0]]];
+    for (const [a, b, inw] of edges) {
+      // 辺から長方形の内側へ幅 w、面から外へ depth の板（内側を向く面と、穴の中を向く面）
+      const a2 = [a[0] + inw[0] * w, a[1] + inw[1] * w], b2 = [b[0] + inw[0] * w, b[1] + inw[1] * w];
+      const P = (uv, off) => toWorld(f, uv, off);
+      quad(P(a, 0.006), P(b, 0.006), P(b2, 0.006), P(a2, 0.006));         // 部屋の側の面
+      quad(P(a2, 0.006), P(b2, 0.006), P(b2, -depth), P(a2, -depth));     // 長方形の内側を向く面（厚み）
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeBoundingSphere();
+  return g;
+}
+
 /** 四角い輪（外の一辺 outer、内の一辺 inner）を面の上に。 */
 function ringMesh(f, uv, outer, inner, hex, off, opts = {}) {
   const ho = outer / 2, hi = inner / 2;
@@ -293,16 +381,20 @@ function ringMesh(f, uv, outer, inner, hex, off, opts = {}) {
 }
 
 /** 壁の厚みの筒（穴の4つの内側の面）。from の面から wall/2 だけ外へ（行き先側の半分は行き先の部屋が作る）。 */
-function tunnelMesh(f, uv, hole, depth, hexNear, hexFar) {
+function tunnelMesh(f, uv, hole, depth, hexNear, hexFar, band = null) {
   const r = hole / 2;
   const pos = [], col = [];
   const cn = new THREE.Color(hexNear), cf = new THREE.Color(hexFar);
   const corners = [[-r, -r], [r, -r], [r, r], [-r, r]];
+  // band（案A）：境の位置（筒の奥の端）に、幅 band.w の明るい帯。色が切り替わる位置が区分の境だと分かるように
+  const segs = band ? [[0, depth - band.w, cn, cf], [depth - band.w, depth, new THREE.Color(band.hex), new THREE.Color(band.hex)]] : [[0, depth, cn, cf]];
   for (let i = 0; i < 4; i++) {
     const a = corners[i], b = corners[(i + 1) % 4];
-    const pa0 = toWorld(f, [uv[0] + a[0], uv[1] + a[1]], 0), pb0 = toWorld(f, [uv[0] + b[0], uv[1] + b[1]], 0);
-    const pa1 = toWorld(f, [uv[0] + a[0], uv[1] + a[1]], -depth), pb1 = toWorld(f, [uv[0] + b[0], uv[1] + b[1]], -depth);
-    for (const [p, c] of [[pa0, cn], [pb0, cn], [pb1, cf], [pa0, cn], [pb1, cf], [pa1, cf]]) { pos.push(...p); col.push(c.r, c.g, c.b); }
+    for (const [d0, d1, c0, c1] of segs) {
+      const pa0 = toWorld(f, [uv[0] + a[0], uv[1] + a[1]], -d0), pb0 = toWorld(f, [uv[0] + b[0], uv[1] + b[1]], -d0);
+      const pa1 = toWorld(f, [uv[0] + a[0], uv[1] + a[1]], -d1), pb1 = toWorld(f, [uv[0] + b[0], uv[1] + b[1]], -d1);
+      for (const [p, c] of [[pa0, c0], [pb0, c0], [pb1, c1], [pa0, c0], [pb1, c1], [pa1, c1]]) { pos.push(...p); col.push(c.r, c.g, c.b); }
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -435,20 +527,45 @@ function unitFrameMesh(fr, color, wallHex) {
  * 1部屋の形を作る（面・ハッチ・1兆円の枠）。
  * @returns { room, group, faces, hatchObjs: Map(hatchId → obj), floorMesh, unit, dressed: false }
  */
-export function createRoom3D(L, colors, material, room) {
+export function createRoom3D(L, colors, material, room, opts = {}) {
   const group = new THREE.Group();
   group.name = room.id;
   const faces = facesOf(room);
   const base = colors[room.id];
   const faceHex = faceColors(base);
   const hatchObjs = new Map();
-  let floorMesh = null;
+  let floorMesh = null, floorPick = null;
+  // 案B：同じ区分の部屋との仕切り（see のときだけ。今いる区分の部屋）
+  const see = !!(opts.see && room.partitions?.length);
+  const frameRects = [];
   for (const f of faces) {
     const hs = room.hatches.filter((h) => faceOfHatch([f], h));
     const holes = hs.map((h) => ({ uv: toLocal(f, [...h.center.slice(0, f.k), f.c[f.k], ...h.center.slice(f.k + 1)]), size: h.hole }));
     const hex = f.kind === 'wall' ? (f.k === 0 ? faceHex.wallX : faceHex.wallZ) : faceHex[f.kind];
     f.hex = hex;
-    const fm = faceMesh(room, f, holes, hex, material);
+    f.parts = see ? room.partitions.filter((p) => p.axis === f.k && p.sign === f.s).map((p) => partitionRect(f, p)) : [];
+    let fm;
+    if (f.parts.length) {
+      // 仕切りのある面：仕切りと開口を除いた残りを壁にし、仕切りには半透明の面（床は濃いめ、天井はなし）と枠
+      const holeRects = holes.map((h) => rectAt(h.uv[0], h.uv[1], h.size, h.size));
+      fm = new THREE.Mesh(rectsGeometry(room, f, solidRects(f, [...f.parts, ...holeRects]), hex), material);
+      fm.name = `face ${f.key}`;
+      const a = SEE[f.kind];
+      if (a > 0 && opts.glassMaterial) {
+        const glassRects = f.parts.flatMap((pr) => solidRects(f, [...holeRects, ...solidRects(f, [pr])]).filter((q) => q.u0 >= pr.u0 - 1e-6 && q.u1 <= pr.u1 + 1e-6 && q.v0 >= pr.v0 - 1e-6 && q.v1 <= pr.v1 + 1e-6));
+        const gm = new THREE.Mesh(rectsGeometry(room, f, glassRects, hex, a), f.kind === 'floor' ? opts.glassMaterial.floor : opts.glassMaterial.wall);
+        gm.name = `glass ${f.key}`;
+        gm.renderOrder = 2;
+        group.add(gm);
+      }
+      frameRects.push({ f, rects: f.parts });
+      if (f.kind === 'floor') {
+        // 床をクリックして歩くための、見えない床（仕切りの上も歩ける）
+        floorPick = new THREE.Mesh(rectsGeometry(room, f, [{ u0: -f.uLen / 2, u1: f.uLen / 2, v0: -f.vLen / 2, v1: f.vLen / 2 }], hex), new THREE.MeshBasicMaterial({ visible: false }));
+        floorPick.name = 'floor-pick';
+        group.add(floorPick);
+      }
+    } else fm = faceMesh(room, f, holes, hex, material);
     if (f.kind === 'floor') floorMesh = fm;
     group.add(fm);
     hs.forEach((h, i) => {
@@ -481,7 +598,16 @@ export function createRoom3D(L, colors, material, room) {
       obj.passRing.visible = false;
       obj.group.add(obj.passRing);
       obj.state = { visitedDest: false, passed: false };
-      obj.group.add(tunnelMesh(f, uv, h.hole, L.cfg.wall / 2 + 0.002, shade(hex, -0.25), shade(destHex, -0.3)));
+      if (h.tunnel) {
+        // 案A：区分の境までの長い筒。手前から境まで、この部屋の色（奥ほど暗く）、境に暗い目地。境の先は行き先の部屋が自分の色で作る
+        obj.group.add(tunnelMesh(f, uv, h.hole, h.tunnel.from + 0.002, shade(hex, -0.12), shade(hex, -0.3), { w: 0.04, hex: shade(hex, -0.42) }));
+      } else obj.group.add(tunnelMesh(f, uv, h.hole, L.cfg.wall / 2 + 0.002, shade(hex, -0.25), shade(destHex, -0.3)));
+      if (see && h.sameSection && f.parts.length) {
+        // 案B：仕切りの中の開口は、壁に囲まれていないので、いつも細い縁で位置を示す（行き先の色を明るく）
+        const fr = ringMesh(f, uv, h.hole + 0.1, h.hole, shade(destHex, 0.16, 0.02), 0.008, { layer: 1 });
+        obj.frames.push(fr); obj.group.add(fr); obj.baseColors.push(fr.material.color.clone()); obj.origColors.push(fr.material.color.clone());
+        obj.inPartition = true;
+      }
       const pick = new THREE.Mesh(new THREE.PlaneGeometry(h.outer + 0.1, h.outer + 0.1), new THREE.MeshBasicMaterial({ visible: false }));
       pick.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...f.u), new THREE.Vector3(...f.v), new THREE.Vector3(...f.n)));
       pick.position.set(...toWorld(f, uv, 0.01));
@@ -495,7 +621,7 @@ export function createRoom3D(L, colors, material, room) {
       // 開口の奥のふた：行き先の部屋が描かれていないとき（隣の部屋のさらに隣）に、開口が真っ黒に抜けないよう、
       // 行き先の部屋の色（暗め）の面を壁の厚みの奥に置く。行き先が描かれている間は隠す（main.js の cull）
       {
-        const off = 0.3, pts = obj.corners.map((c) => c.map((v, k) => v + (h.normal[k] || 0) * off));
+        const off = h.tunnel ? h.tunnel.total : 0.3, pts = obj.corners.map((c) => c.map((v, k) => v + (h.normal[k] || 0) * off));
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute([...pts[0], ...pts[1], ...pts[2], ...pts[0], ...pts[2], ...pts[3]], 3));
         obj.plug = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(destHex).multiplyScalar(0.42), side: THREE.DoubleSide }));
@@ -507,10 +633,24 @@ export function createRoom3D(L, colors, material, room) {
       hatchObjs.set(h.id, obj);
     });
   }
+  let frameMesh = null;
+  if (frameRects.length) {
+    const pos = [];
+    for (const { f, rects } of frameRects) {
+      const g = frameGeometry(f, rects, L.cfg.wall / 2 + 0.002, SEE.frame);
+      pos.push(...g.attributes.position.array); g.dispose();
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeBoundingSphere();
+    frameMesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(shade(faceHex.wallX, SEE.frameDl, -0.02)).multiplyScalar(SEE.frameK), side: THREE.DoubleSide }));
+    frameMesh.name = 'partition-frame';
+    group.add(frameMesh);
+  }
   const unit = unitFrameOf(room);
   const unitMesh = unitFrameMesh(unit, unitColorOf(base), faceHex.wallX);
   group.add(unitMesh);
-  return { room, group, faces, hatchObjs, faceHex, base, floorMesh, unit, unitMesh, dressed: false, full: false, texts: [] };
+  return { room, group, faces, hatchObjs, faceHex, base, floorMesh, floorPick, frameMesh, see, unit, unitMesh, dressed: false, full: false, texts: [] };
 }
 
 /** 部屋の形と文字を捨てる（GPU のバッファ・材質も解放する） */
@@ -687,8 +827,22 @@ function buildTexts(R, L, fw, keys, out, full) {
     obj.labelGroup = g;
     obj.labelForced = !!placed.forced;
     obj.group.add(track(g, f, 'label'));
+    // 案B：仕切り（半透明の面）の上に置いた文字には、暗い下敷きを敷く（向こうの部屋の文字と重なっても読めるように）
+    obj.onGlass = !!f.parts?.some((pr) => rectHit(pr, placed.rect));
+    if (obj.onGlass) {
+      const pw = placed.rect.u1 - placed.rect.u0 + 0.16, ph = placed.rect.v1 - placed.rect.v0 + 0.12;
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ color: SPACE.background, transparent: true, opacity: 0.8, depthWrite: false }));
+      plate.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...f.u), new THREE.Vector3(...f.v), new THREE.Vector3(...f.n)));
+      plate.position.set(...toWorld(f, [(placed.rect.u0 + placed.rect.u1) / 2, (placed.rect.v0 + placed.rect.v1) / 2], 0.012));
+      plate.renderOrder = 3;
+      plate.name = 'label-plate';
+      g.userData.plate = plate;
+      obj.group.add(track(plate, f, 'plate'));
+    }
     styleLabel(obj, false);
   }
+  // 案B：仕切りの上には、部屋の名前・1兆円の枠の文字・一覧・目盛りを置かない（宙に浮いて、向こうの部屋の文字と重なるので）
+  for (const f of faces) for (const pr of f.parts ?? []) reserved.get(f.key).push(pr);
 
   // 2. 1兆円の立方体の枠に添える文字（床。枠の中、隅の近く）
   const U = R.unit;
@@ -931,7 +1085,7 @@ export function applyRoomLight(R, lights) {
   };
   let dark = 0, total = 0, minContrast = Infinity, worst = null;
   for (const g of R.texts ?? []) {
-    if (g.userData.kind === 'label') continue; // ハッチの文字は styleLabel で
+    if (g.userData.kind === 'label' || g.userData.kind === 'plate') continue; // ハッチの文字は styleLabel で
     g.getWorldPosition(wp);
     const surf = surfaceAt(wp.toArray(), g.userData.faceKey);
     const fixed = g.userData.kind === 'unit';
@@ -946,11 +1100,23 @@ export function applyRoomLight(R, lights) {
       if (ch.dark) { o.color = LIGHT_TEXT; o.outlineColor = DARK_OUTLINE; o.outlineOpacity = 0.55; }
       else { o.color = o.userData.c0.color; o.outlineColor = o.userData.c0.outlineColor; o.outlineOpacity = o.userData.c0.outlineOpacity; }
     });
+    // 案B：同じ区分のほかの部屋（仕切りの向こう）の文字は薄く（今いる部屋の文字と重なっても、今の部屋の文字が読めるように）
+    if (R.dim != null || g.userData.wasDim) g.traverse((o) => {
+      if (!o.isMesh || o.text === undefined) return;
+      o.userData.fill0 ??= o.fillOpacity ?? 1;
+      if (o.userData.fixedColor) o.userData.out0 ??= o.outlineOpacity;
+      o.fillOpacity = o.userData.fill0 * (R.dim ?? 1);
+      o.outlineOpacity = (o.userData.fixedColor ? o.userData.out0 : o.outlineOpacity) * (R.dim ?? 1);
+    });
+    g.userData.wasDim = R.dim != null;
   }
   for (const obj of R.hatchObjs.values()) {
     // 縁は、穴から漏れる光で自分も光って見える：暗い部屋でも縁の色が沈まないよう、下限をおく
     obj.lightK = clamp(topLightCPU(room, obj.worldCenter, obj.face.n) + 0.25, RIM_MIN, 1.15);
-    if (obj.labelGroup) {
+    if (obj.labelGroup && obj.onGlass) {
+      // 暗い下敷きの上：明るい文字
+      obj.dark = true; obj.contrast = contrastRatio(rgbOf(LIGHT_TEXT), rgbOf(SPACE.background));
+    } else if (obj.labelGroup) {
       const ch = choose(surfaceAt(obj.labelGroup.getWorldPosition(wp).toArray(), obj.face.key));
       obj.dark = ch.dark; obj.contrast = ch.contrast;
       if (ch.contrast < minContrast) { minContrast = ch.contrast; worst = { kind: 'label', hatch: obj.h.id }; }

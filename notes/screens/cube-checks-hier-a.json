@@ -1,0 +1,1075 @@
+{
+  "layout": {
+    "ok": true,
+    "edge": 53.06,
+    "rooms": 58,
+    "hatchPairs": 216,
+    "sumVolume": 122309.2,
+    "maxRelVolumeError": 6.934868751159772e-15,
+    "overlaps": 0,
+    "hatchOverlaps": 0,
+    "isolated": [],
+    "minEdge": 2,
+    "maxAspect": 10.38,
+    "hatchesPerRoom": {
+      "min": 3,
+      "max": 22
+    },
+    "yobihi": [
+      9.65,
+      10.02,
+      10.35
+    ],
+    "warnings": [
+      "下限未満の費目を、同じ区分の費目の部屋に入れた: 国債費/国債事務取扱費（300億円）→ 利子及割引料ほか",
+      "下限未満の費目を、同じ区分の費目の部屋に入れた: 防衛関係費/地方防衛局（233億円）→ 防衛装備庁ほか",
+      "下限未満の費目を、同じ区分の費目の部屋に入れた: 中小企業対策費/厚生労働省所管（21億円）→ 財務省所管ほか",
+      "薄い部屋: 社会保障関係費/雇用労災対策費（最短辺 2.03m、比 3.2）",
+      "薄い部屋: 地方交付税交付金等/地方特例交付金（最短辺 1.94m、比 10.9）",
+      "薄い部屋: その他の事項経費/その他（3費目）（最短辺 2.33m、比 2.3）"
+    ],
+    "fails": []
+  },
+  "inPage": {
+    "rooms": 58,
+    "volume": 122309.2,
+    "expected": 122309.20000000001,
+    "relErr": 1.189764566227794e-16,
+    "maxRelProportional": 6.934868751159772e-15,
+    "oneWay": 0,
+    "reachable": 58,
+    "hatchPairs": 216,
+    "edge": 53.059675318408644,
+    "warnings": [
+      "下限未満の費目を、同じ区分の費目の部屋に入れた: 国債費/国債事務取扱費（300億円）→ 利子及割引料ほか",
+      "下限未満の費目を、同じ区分の費目の部屋に入れた: 防衛関係費/地方防衛局（233億円）→ 防衛装備庁ほか",
+      "下限未満の費目を、同じ区分の費目の部屋に入れた: 中小企業対策費/厚生労働省所管（21億円）→ 財務省所管ほか",
+      "薄い部屋: 社会保障関係費/雇用労災対策費（最短辺 2.03m、比 3.2）",
+      "薄い部屋: 地方交付税交付金等/地方特例交付金（最短辺 1.94m、比 10.9）",
+      "薄い部屋: その他の事項経費/その他（3費目）（最短辺 2.33m、比 2.3）"
+    ]
+  },
+  "start": {
+    "room": "予備費",
+    "inside": true,
+    "toast": "床を押すとそこへ歩き、壁の穴を選ぶと隣の部屋へ進みます。",
+    "hud": "区分：予備費\n予備費\n1.0兆円\n1兆円の立方体と、ほぼ同じ\n幅9.6m × 奥行10m × 高さ10m・1,000㎥\n訪れた部屋 1 / 58"
+  },
+  "hatchSize": {
+    "size": 1.2,
+    "notStandard": [
+      {
+        "id": "4>36",
+        "hole": 1.025308700909884
+      },
+      {
+        "id": "36>4",
+        "hole": 1.025308700909884
+      },
+      {
+        "id": "16>47",
+        "hole": 1.0007999144886048
+      },
+      {
+        "id": "47>16",
+        "hole": 1.0007999144886048
+      },
+      {
+        "id": "17>47",
+        "hole": 1.0007999144886048
+      },
+      {
+        "id": "47>17",
+        "hole": 1.0007999144886048
+      },
+      {
+        "id": "19>47",
+        "hole": 1.1680620220867672
+      },
+      {
+        "id": "47>19",
+        "hole": 1.1680620220867672
+      }
+    ],
+    "exceptions": [
+      {
+        "pair": 27,
+        "a": "社会保障関係費/介護給付費",
+        "b": "公共事業関係費/道路整備事業費",
+        "hole": 1.025308700909884,
+        "side": 1.265308700909884
+      },
+      {
+        "pair": 101,
+        "a": "その他の事項経費/法務省",
+        "b": "文教及び科学振興費/科学技術振興費",
+        "hole": 1.0007999144886048,
+        "side": 1.2407999144886048
+      },
+      {
+        "pair": 110,
+        "a": "その他の事項経費/内閣府",
+        "b": "文教及び科学振興費/科学技術振興費",
+        "hole": 1.0007999144886048,
+        "side": 1.2407999144886048
+      },
+      {
+        "pair": 116,
+        "a": "その他の事項経費/外務省",
+        "b": "文教及び科学振興費/科学技術振興費",
+        "hole": 1.1680620220867672,
+        "side": 1.4080620220867672
+      }
+    ],
+    "overlaps": []
+  },
+  "tour": {
+    "moves": 114,
+    "badPath": 0,
+    "notInside": 0,
+    "minClearance": 0.3999999999999986,
+    "visited": 58,
+    "minEye": 1.4994394982535155,
+    "seconds": 102.7,
+    "allVisited": true,
+    "minDuration": 2.86,
+    "maxDuration": 9
+  },
+  "perf": {
+    "afterTour": {
+      "drawCalls": 89,
+      "triangles": 2256,
+      "texts": 147,
+      "roomsBuilt": 6,
+      "visibleRooms": 4,
+      "geometries": 216,
+      "textures": 1,
+      "frames": 573
+    },
+    "drawCallsMean": 73.7,
+    "drawCallsMax": {
+      "drawCalls": 395,
+      "triangles": 8924,
+      "texts": 259,
+      "roomsBuilt": 10,
+      "visibleRooms": 8,
+      "geometries": 446,
+      "textures": 1,
+      "frames": 1620,
+      "room": "文教及び科学振興費/教育振興助成費",
+      "yaw": 90
+    }
+  },
+  "perfLargestSection": {
+    "section": "その他の事項経費",
+    "rooms": 16,
+    "views": 96,
+    "drawCallsMean": 72.0,
+    "drawCallsMax": {
+      "drawCalls": 221,
+      "triangles": 4734,
+      "texts": 183,
+      "roomsBuilt": 7,
+      "visibleRooms": 7,
+      "geometries": 256,
+      "textures": 1,
+      "frames": 2083,
+      "room": "その他の事項経費/外務省",
+      "yaw": 0,
+      "pitch": 0
+    }
+  },
+  "amounts": {
+    "minContrast": 4.07,
+    "minContrastAt": [
+      "社会保障関係費/医療給付費",
+      {
+        "kind": "label",
+        "hatch": "2>6"
+      }
+    ],
+    "contrastBelow4_5": [
+      [
+        4.07,
+        "社会保障関係費/医療給付費",
+        {
+          "kind": "label",
+          "hatch": "2>6"
+        }
+      ],
+      [
+        4.16,
+        "社会保障関係費/介護給付費",
+        {
+          "kind": "label",
+          "hatch": "4>9"
+        }
+      ],
+      [
+        4.21,
+        "社会保障関係費/保健衛生対策費",
+        {
+          "kind": "name",
+          "face": "1+"
+        }
+      ],
+      [
+        4.23,
+        "国債費/利子及割引料ほか",
+        {
+          "kind": "label",
+          "hatch": "9>6"
+        }
+      ],
+      [
+        4.27,
+        "地方交付税交付金等/地方交付税交付金",
+        {
+          "kind": "label",
+          "hatch": "10>51"
+        }
+      ],
+      [
+        4.45,
+        "文教及び科学振興費/義務教育費国庫負担金",
+        {
+          "kind": "label",
+          "hatch": "46>48"
+        }
+      ],
+      [
+        4.11,
+        "文教及び科学振興費/科学技術振興費",
+        {
+          "kind": "name",
+          "face": "1+"
+        }
+      ]
+    ],
+    "glowMinRatio": 1.0,
+    "glowMinAt": "社会保障関係費/介護給付費",
+    "leaves": 97,
+    "shown": 97,
+    "missing": 0,
+    "dup": 0,
+    "wrong": 0,
+    "extra": 0,
+    "unitLabelMissing": []
+  },
+  "outsideLabels": [
+    {
+      "theta": 0,
+      "phi": 24,
+      "labels": 8,
+      "yobi": true,
+      "overlaps": []
+    },
+    {
+      "theta": 45,
+      "phi": 24,
+      "labels": 7,
+      "yobi": true,
+      "overlaps": []
+    },
+    {
+      "theta": 135,
+      "phi": 30,
+      "labels": 9,
+      "yobi": true,
+      "overlaps": []
+    },
+    {
+      "theta": 225,
+      "phi": 28,
+      "labels": 7,
+      "yobi": true,
+      "overlaps": []
+    },
+    {
+      "theta": 315,
+      "phi": 20,
+      "labels": 9,
+      "yobi": true,
+      "overlaps": []
+    },
+    {
+      "theta": 90,
+      "phi": 60,
+      "labels": 10,
+      "yobi": true,
+      "overlaps": []
+    }
+  ],
+  "light": {
+    "lights": 5,
+    "texts": 19,
+    "darkTexts": 18,
+    "minContrast": 5.358450379290202,
+    "worst": {
+      "kind": "name",
+      "face": "1+"
+    },
+    "adapt": 1,
+    "background": "#07090d",
+    "darkLabels": 2,
+    "labels": 5
+  },
+  "turns": {
+    "transits": 13020,
+    "worst": {
+      "deg": 3.09937604580014,
+      "hatch": "40>42",
+      "kind": "down",
+      "mode": "arrive",
+      "u": 0.33691756272401435,
+      "duration": 4.648964760229165
+    },
+    "histogram": {
+      "<2°": 2833,
+      "2-4°": 10187,
+      "4-8°": 0,
+      ">=8°": 0
+    },
+    "seconds": 8.0
+  },
+  "walks": {
+    "walks": 1923,
+    "bad": 0,
+    "fails": [],
+    "worstTurn": 2.499649231470488,
+    "longest": {
+      "d": 27.90769380792898,
+      "duration": 8.203493999077105,
+      "room": "地方交付税交付金"
+    }
+  },
+  "minimap": {
+    "cases": 25,
+    "maxErr": 0.86,
+    "samples": [
+      {
+        "room": "予備費",
+        "yaw": 0,
+        "expected": [
+          60.6,
+          66.4
+        ],
+        "pixel": [
+          60.2,
+          65.9
+        ],
+        "err": 0.66,
+        "caption": "床の高さ 21.9m（全体 53.1m）"
+      },
+      {
+        "room": "予備費",
+        "yaw": 63,
+        "expected": [
+          55.3,
+          62.5
+        ],
+        "pixel": [
+          54.8,
+          62.1
+        ],
+        "err": 0.62,
+        "caption": "床の高さ 21.9m（全体 53.1m）"
+      },
+      {
+        "room": "予備費",
+        "yaw": 150,
+        "expected": [
+          62.9,
+          57.5
+        ],
+        "pixel": [
+          62.5,
+          57
+        ],
+        "err": 0.64,
+        "caption": "床の高さ 21.9m（全体 53.1m）"
+      },
+      {
+        "room": "予備費",
+        "yaw": 237,
+        "expected": [
+          72.6,
+          61.3
+        ],
+        "pixel": [
+          72.1,
+          60.8
+        ],
+        "err": 0.71,
+        "caption": "床の高さ 21.9m（全体 53.1m）"
+      },
+      {
+        "room": "予備費",
+        "yaw": 315,
+        "expected": [
+          67.3,
+          66.4
+        ],
+        "pixel": [
+          66.8,
+          65.9
+        ],
+        "err": 0.74,
+        "caption": "床の高さ 21.9m（全体 53.1m）"
+      },
+      {
+        "room": "社会保障関係費/年金給付費",
+        "yaw": 0,
+        "expected": [
+          58.7,
+          69.9
+        ],
+        "pixel": [
+          58.4,
+          69.5
+        ],
+        "err": 0.55,
+        "caption": "床の高さ 1.3m（全体 53.1m）"
+      }
+    ]
+  },
+  "hatchEmphasis": {
+    "allRooms": {
+      "hatchesChecked": 432,
+      "sameSection": 194,
+      "crossSection": 238,
+      "inPartition": 0
+    },
+    "cases": []
+  },
+  "realtime": {
+    "heldKeys": {
+      "ArrowLeft": {
+        "frames": 20,
+        "steadyFrames": 11,
+        "maxPerFrame": 4.95,
+        "medianPerFrame": 4.948,
+        "zeroInSteady": 0,
+        "moved": 74.364,
+        "stopAfterRelease": 0.32,
+        "framesAfterStop": 0
+      },
+      "ArrowUp": {
+        "frames": 8,
+        "steadyFrames": 3,
+        "maxPerFrame": 3.619,
+        "medianPerFrame": 3.593,
+        "zeroInSteady": 0,
+        "moved": 14.78,
+        "stopAfterRelease": 0.12,
+        "framesAfterStop": 0
+      },
+      "ArrowDown": {
+        "frames": 8,
+        "steadyFrames": 2,
+        "maxPerFrame": 3.602,
+        "medianPerFrame": 3.551,
+        "zeroInSteady": 0,
+        "moved": 13.5,
+        "stopAfterRelease": 0.13,
+        "framesAfterStop": 0
+      },
+      "LeftRight": {
+        "frames": 13,
+        "steadyFrames": 4,
+        "maxPerFrame": 0.0,
+        "medianPerFrame": 0.0,
+        "zeroInSteady": 4,
+        "moved": 3.605,
+        "stopAfterRelease": 0.35,
+        "framesAfterStop": 0
+      },
+      "W": {
+        "frames": 14,
+        "steadyFrames": 6,
+        "maxPerFrame": 0.106,
+        "medianPerFrame": 0.105,
+        "zeroInSteady": 0,
+        "moved": 1.035,
+        "stopAfterRelease": 0.35,
+        "framesAfterStop": 0
+      },
+      "S": {
+        "frames": 15,
+        "steadyFrames": 5,
+        "maxPerFrame": 0.079,
+        "medianPerFrame": 0.079,
+        "zeroInSteady": 0,
+        "moved": 0.756,
+        "stopAfterRelease": 0.35,
+        "framesAfterStop": 0
+      },
+      "WtoWall": {
+        "inside": true,
+        "floorClear": 0.45,
+        "floorMargin": 0.45,
+        "overHole": false,
+        "standing": true
+      },
+      "blur": {
+        "yawAfter": 0.0,
+        "held": []
+      }
+    },
+    "panelHatchClicks": [
+      {
+        "panel": "toast",
+        "at": [
+          177,
+          163
+        ],
+        "hatch": "0>10",
+        "elementUnder": "CANVAS",
+        "fadedWhileHover": [],
+        "passthrough": [],
+        "moved": true,
+        "to": "地方交付税交付金等/地方交付税交付金",
+        "expected": "地方交付税交付金等/地方交付税交付金",
+        "inside": true
+      },
+      {
+        "panel": "hud",
+        "at": [
+          125,
+          74
+        ],
+        "hatch": "10>8",
+        "elementUnder": "CANVAS",
+        "fadedWhileHover": [
+          "hud"
+        ],
+        "passthrough": [],
+        "moved": true,
+        "to": "国債費/債務償還費",
+        "expected": "国債費/債務償還費",
+        "inside": true
+      },
+      {
+        "panel": "hint",
+        "at": [
+          540,
+          685
+        ],
+        "hatch": "8>10",
+        "elementUnder": "CANVAS",
+        "fadedWhileHover": [
+          "hint"
+        ],
+        "passthrough": [],
+        "moved": true,
+        "to": "地方交付税交付金等/地方交付税交付金",
+        "expected": "地方交付税交付金等/地方交付税交付金",
+        "inside": true
+      },
+      {
+        "panel": "mini",
+        "at": [
+          1191,
+          638
+        ],
+        "hatch": "10>8",
+        "elementUnder": "CANVAS",
+        "fadedWhileHover": [
+          "mini"
+        ],
+        "passthrough": [],
+        "moved": true,
+        "to": "国債費/債務償還費",
+        "expected": "国債費/債務償還費",
+        "inside": true
+      },
+      {
+        "panel": "out",
+        "at": [
+          1063,
+          34
+        ],
+        "hatch": "8>10",
+        "elementUnder": "BUTTON",
+        "fadedWhileHover": [],
+        "passthrough": [
+          "out"
+        ],
+        "moved": true,
+        "to": "地方交付税交付金等/地方交付税交付金",
+        "expected": "地方交付税交付金等/地方交付税交付金",
+        "inside": true
+      },
+      {
+        "panel": "sound",
+        "at": [
+          1163,
+          34
+        ],
+        "hatch": "10>8",
+        "elementUnder": "BUTTON",
+        "fadedWhileHover": [],
+        "passthrough": [
+          "sound"
+        ],
+        "moved": true,
+        "to": "国債費/債務償還費",
+        "expected": "国債費/債務償還費",
+        "inside": true
+      },
+      {
+        "panel": "corner-bl",
+        "at": [
+          14,
+          706
+        ],
+        "hatch": "8>10",
+        "elementUnder": "CANVAS",
+        "fadedWhileHover": [
+          "hint"
+        ],
+        "passthrough": [],
+        "moved": true,
+        "to": "地方交付税交付金等/地方交付税交付金",
+        "expected": "地方交付税交付金等/地方交付税交付金",
+        "inside": true
+      },
+      {
+        "panel": "corner-br",
+        "at": [
+          1266,
+          706
+        ],
+        "hatch": "10>8",
+        "elementUnder": "CANVAS",
+        "fadedWhileHover": [
+          "mini"
+        ],
+        "passthrough": [],
+        "moved": true,
+        "to": "国債費/債務償還費",
+        "expected": "国債費/債務償還費",
+        "inside": true
+      },
+      {
+        "panel": "corner-tl",
+        "at": [
+          14,
+          14
+        ],
+        "hatch": "8>10",
+        "elementUnder": "CANVAS",
+        "fadedWhileHover": [
+          "hud"
+        ],
+        "passthrough": [],
+        "moved": true,
+        "to": "地方交付税交付金等/地方交付税交付金",
+        "expected": "地方交付税交付金等/地方交付税交付金",
+        "inside": true
+      }
+    ],
+    "floorClicks": [
+      {
+        "room": "予備費",
+        "click": [
+          514,
+          395
+        ],
+        "dist": 3.8,
+        "seconds": 2.42,
+        "inside": true,
+        "standing": true,
+        "floorClear": 1.7,
+        "targetErr": 0.0
+      },
+      {
+        "room": "予備費",
+        "click": [
+          479,
+          399
+        ],
+        "dist": 3.8,
+        "seconds": 2.58,
+        "inside": true,
+        "standing": true,
+        "floorClear": 2.66,
+        "targetErr": 0.0
+      },
+      {
+        "room": "予備費",
+        "click": [
+          143,
+          514
+        ],
+        "dist": 3.26,
+        "seconds": 2.21,
+        "inside": true,
+        "standing": true,
+        "floorClear": 2.35,
+        "targetErr": 0.0
+      },
+      {
+        "room": "年金給付費",
+        "click": [
+          549,
+          645
+        ],
+        "dist": 0.35,
+        "seconds": 0.69,
+        "inside": true,
+        "standing": true,
+        "floorClear": 8.0,
+        "targetErr": 0.0
+      },
+      {
+        "room": "年金給付費",
+        "click": [
+          797,
+          567
+        ],
+        "dist": 2.07,
+        "seconds": 1.6,
+        "inside": true,
+        "standing": true,
+        "floorClear": 6.16,
+        "targetErr": 0.0
+      },
+      {
+        "room": "年金給付費",
+        "click": [
+          516,
+          692
+        ],
+        "dist": 0.34,
+        "seconds": 0.62,
+        "inside": true,
+        "standing": true,
+        "floorClear": 6.11,
+        "targetErr": 0.0
+      },
+      {
+        "room": "雇用労災対策費",
+        "click": [
+          734,
+          598
+        ],
+        "dist": 0.36,
+        "seconds": 0.61,
+        "inside": true,
+        "standing": true,
+        "floorClear": 0.45,
+        "targetErr": 0.0
+      },
+      {
+        "room": "雇用労災対策費",
+        "click": [
+          509,
+          659
+        ],
+        "dist": 0.22,
+        "seconds": 0.53,
+        "inside": true,
+        "standing": true,
+        "floorClear": 0.45,
+        "targetErr": 0.0
+      },
+      {
+        "room": "雇用労災対策費",
+        "click": [
+          700,
+          606
+        ],
+        "dist": 0.79,
+        "seconds": 0.95,
+        "inside": true,
+        "standing": true,
+        "floorClear": 0.45,
+        "targetErr": 0.0
+      },
+      {
+        "room": "雇用労災対策費",
+        "click": [
+          720,
+          685
+        ],
+        "dist": 0.2,
+        "seconds": 0.6,
+        "inside": true,
+        "standing": true,
+        "floorClear": 0.45,
+        "targetErr": 0.0
+      },
+      {
+        "room": "雇用労災対策費",
+        "click": [
+          928,
+          526
+        ],
+        "dist": 0.75,
+        "seconds": 0.84,
+        "inside": true,
+        "standing": true,
+        "floorClear": 0.45,
+        "targetErr": 0.0
+      }
+    ],
+    "keyW": 1.03,
+    "keyboardReach": {
+      "out": true,
+      "sound": true,
+      "source": true,
+      "flat": true,
+      "hatches": 5,
+      "outsideSource": true
+    },
+    "sound": {
+      "start": {
+        "on": true,
+        "state": "running",
+        "pressed": "true",
+        "desc": {
+          "outside": false,
+          "section": "社会保障関係費",
+          "root": "D（73.4Hz を基準）",
+          "chord": "長三和音＋9 [0, 7, 14, 16]",
+          "volume": 45.60018641355849,
+          "surface": 85.43792411786951,
+          "floor": 13.024027953388018,
+          "rtSabine": 0.5728627022393834,
+          "rt": 0.5728627022393834,
+          "predelay": 0.006043966669266755,
+          "wet": 0.21542875560062374,
+          "width": 0.2010991667316689,
+          "center": 274.6261379918042,
+          "cutoff": 2206.7482461317795,
+          "voices": [
+            109.99934187216893,
+            146.83150546344572,
+            164.81279237884817,
+            184.99610452114933,
+            219.99868374433788,
+            293.66301092689145,
+            329.6255847576964,
+            369.9922090422986,
+            439.99736748867576,
+            587.3260218537829,
+            659.2511695153928
+          ],
+          "stepWet": 0.35514081099844397
+        }
+      },
+      "after": {
+        "on": true,
+        "desc": {
+          "outside": false,
+          "section": "社会保障関係費",
+          "root": "D（73.4Hz を基準）",
+          "chord": "長三和音＋9 [0, 7, 14, 16]",
+          "volume": 12689.551874887067,
+          "surface": 3356.5715231737304,
+          "floor": 387.81157381601736,
+          "rtSabine": 4.057747293136954,
+          "rt": 4.057747293136954,
+          "predelay": 0.03352025131025407,
+          "wet": 0.6916843560444039,
+          "width": 0.8880062827563519,
+          "center": 83.71861828104097,
+          "cutoff": 713.9295673216362,
+          "voices": [
+            54.99967093608446,
+            73.41575273172286,
+            109.99934187216893,
+            146.83150546344572,
+            164.81279237884817,
+            184.99610452114933,
+            219.99868374433788,
+            293.66301092689145,
+            329.6255847576964,
+            369.9922090422986
+          ],
+          "stepWet": 0.8155305619674388
+        },
+        "room": "社会保障関係費"
+      }
+    },
+    "idleFrames": 0,
+    "clicks": [
+      {
+        "hatch": "0>12",
+        "to": "防衛本省",
+        "kind": "wall",
+        "seconds": 5.27,
+        "inside": true,
+        "clearance": 1.6
+      },
+      {
+        "hatch": "12>38",
+        "to": "治山治水対策事業費",
+        "kind": "wall",
+        "seconds": 6.18,
+        "inside": true,
+        "clearance": 1.6
+      },
+      {
+        "hatch": "38>3",
+        "to": "生活扶助等社会福祉費",
+        "kind": "wall",
+        "seconds": 5.82,
+        "inside": true,
+        "clearance": 1.6
+      },
+      {
+        "hatch": "3>2",
+        "to": "医療給付費",
+        "kind": "wall",
+        "seconds": 5.04,
+        "inside": true,
+        "clearance": 1.6
+      },
+      {
+        "hatch": "2>1",
+        "to": "年金給付費",
+        "kind": "down",
+        "seconds": 6.74,
+        "inside": true,
+        "clearance": 1.6
+      },
+      {
+        "hatch": "1>10",
+        "to": "地方交付税交付金",
+        "kind": "wall",
+        "seconds": 7.16,
+        "inside": true,
+        "clearance": 1.6
+      },
+      {
+        "hatch": "10>1",
+        "to": "年金給付費",
+        "kind": "wall",
+        "seconds": 5.26,
+        "inside": true,
+        "clearance": 1.6
+      },
+      {
+        "hatch": "1>8",
+        "to": "債務償還費",
+        "kind": "wall",
+        "seconds": 7.02,
+        "inside": true,
+        "clearance": 1.6
+      },
+      {
+        "hatch": "8>11",
+        "to": "地方特例交付金",
+        "kind": "wall",
+        "seconds": 7.58,
+        "inside": true,
+        "clearance": 0.74
+      },
+      {
+        "hatch": "11>10",
+        "to": "地方交付税交付金",
+        "kind": "wall",
+        "seconds": 4.75,
+        "inside": true,
+        "clearance": 1.6
+      },
+      {
+        "hatch": "10>36",
+        "to": "道路整備事業費",
+        "kind": "up",
+        "seconds": 9.29,
+        "inside": true,
+        "clearance": 1.6
+      },
+      {
+        "hatch": "36>3",
+        "to": "生活扶助等社会福祉費",
+        "kind": "wall",
+        "seconds": 5.24,
+        "inside": true,
+        "clearance": 1.6
+      }
+    ],
+    "keyboard": [
+      {
+        "selected": "3>2",
+        "focusedButton": "3>2",
+        "buttonName": "隣の部屋へ：医療給付費、12.7兆円、同じ区分。訪れた部屋・このハッチを通った",
+        "room": "社会保障関係費/医療給付費",
+        "inside": true,
+        "focusAfter": "stage",
+        "announce": "医療給付費の部屋に入りました。12.7兆円、社会保障関係費の費目。幅21m × 奥行19m × 高さ33m。1兆円の立方体 約12.7個分。ハッチ6つ。訪れた部屋 11 / 58。"
+      },
+      {
+        "selected": "2>6",
+        "focusedButton": "2>6",
+        "buttonName": "隣の部屋へ：保健衛生対策費、3,778億円、同じ区分。まだ訪れていない部屋",
+        "room": "社会保障関係費/保健衛生対策費",
+        "inside": true,
+        "focusAfter": "stage",
+        "announce": "保健衛生対策費の部屋に入りました。3,778億円、社会保障関係費の費目。幅6.5m × 奥行17m × 高さ3.5m。1兆円の立方体の約3分の1。ハッチ4つ。訪れた部屋 12 / 58。"
+      },
+      {
+        "selected": "6>7",
+        "focusedButton": "6>7",
+        "buttonName": "隣の部屋へ：雇用労災対策費、456億円、同じ区分。訪れた部屋（別のハッチから）",
+        "room": "社会保障関係費/雇用労災対策費",
+        "inside": true,
+        "focusAfter": "stage",
+        "announce": "雇用労災対策費の部屋に入りました。456億円、社会保障関係費の費目。幅6.5m × 奥行2.0m × 高さ3.5m。1兆円の立方体の約22分の1。ハッチ5つ。訪れた部屋 12 / 58。"
+      }
+    ],
+    "arrowYawDelta": 0,
+    "dragYawDelta": 5.2,
+    "dragPitchDelta": -17.2,
+    "outsideRoundTrip": true
+  },
+  "touch": {
+    "hint": "床をタップで歩く ・ ハッチをタップで行き先、もう一度タップで進む ・ なぞって見回す",
+    "tap2": {
+      "how": "tap2",
+      "hatch": "0>10",
+      "afterFirstTap": {
+        "mode": "inside",
+        "selected": "0>10",
+        "tip": "↓ 下の部屋へ・別の区分\n地方交付税交付金\n20.1兆円\n地方交付税交付金等・幅49m × 奥行21m × 高さ20m\nまだ訪れていない部屋\nここへ進む"
+      },
+      "arrived": "地方交付税交付金等/地方交付税交付金"
+    },
+    "button": {
+      "how": "button",
+      "hatch": "10>11",
+      "afterFirstTap": {
+        "mode": "inside",
+        "selected": "10>11",
+        "tip": "隣の部屋へ・同じ区分\n地方特例交付金\n8,156億円\n地方交付税交付金等・幅2.0m × 奥行21m × 高さ20m\nまだ訪れていない部屋\nここへ進む"
+      },
+      "arrived": "地方交付税交付金等/地方特例交付金"
+    },
+    "floorTap": true
+  },
+  "reduced": {
+    "reduced": true,
+    "seconds": 0.93,
+    "maxFade": 0.983714,
+    "arrived": "防衛関係費/防衛本省",
+    "expected": "防衛関係費/防衛本省"
+  },
+  "console": {
+    "errors": [],
+    "warnings": [
+      [
+        "warning",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+      ]
+    ]
+  },
+  "fails": [
+    "ハッチの漏れ光が目立たない（床の明るさの比 1.00）: 社会保障関係費/介護給付費",
+    "予備費の正面に壁のハッチが2つ見えない",
+    "ArrowDown を押している間の動きがなめらかでない: {'frames': 8, 'steadyFrames': 2, 'maxPerFrame': 3.602, 'medianPerFrame': 3.551, 'zeroInSteady': 0, 'moved': 13.5, 'stopAfterRelease': 0.13, 'framesAfterStop': 0}"
+  ],
+  "ok": false
+}

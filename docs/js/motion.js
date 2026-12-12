@@ -179,8 +179,10 @@ export function buildTransit({ from, to, h, pos, yaw, pitch, wall }) {
   const depthTo = to.inner.max[k] - to.inner.min[k];
   const approach = clamp(depthFrom * 0.3, 0.35, 1.6);
   const after = clamp(depthTo * 0.3, 0.35, 1.2);
-  const P1 = add(h.center, mul(N, -(wall / 2 + approach)));
-  const P2 = add(h.center, mul(N, wall / 2 + after));
+  // 壁の厚み：ふつうは wall（穴の中心から両側へ半分ずつ）。案A の区分の境（h.tunnel）では、境の面から今の部屋の面まで tunnel.from、行き先の面まで tunnel.to
+  const wFrom = h.tunnel ? h.tunnel.from : wall / 2, wTo = h.tunnel ? h.tunnel.to : wall / 2;
+  const P1 = h.tunnel ? add(h.center, mul(N, -(wFrom + approach))) : add(h.center, mul(N, -(wall / 2 + approach)));
+  const P2 = h.tunnel ? add(h.center, mul(N, wTo + after)) : add(h.center, mul(N, wall / 2 + after));
   const home = homeOf(to, { h }, yaw);
   const P3 = home.pos;
   const P0 = pos.slice();
@@ -207,9 +209,12 @@ export function buildTransit({ from, to, h, pos, yaw, pitch, wall }) {
   const total = s;
   const sB = pts.find((q) => q.phase === 'B').s - len(sub(pts[NA + 1].p, P1));
   const sC = pts.find((q) => q.phase === 'C').s - len(sub(pts[NA + NB + 1].p, P2));
-  const wallS = sB + len(sub(P2, P1)) * ((approach + wall / 2) / (approach + wall + after));
-  // 時間のかかり方：1m あたりの重み。壁の前後 ±0.8m は重い（ゆっくり）
-  const weight = (x) => 1 + 1.6 * Math.exp(-(((x - wallS) / 0.8) ** 2));
+  const wallS = h.tunnel ? sB + len(sub(P2, P1)) * ((approach + wFrom) / (approach + wFrom + wTo + after))
+    : sB + len(sub(P2, P1)) * ((approach + wall / 2) / (approach + wall + after));
+  // 時間のかかり方：1m あたりの重み。壁の前後 ±0.8m は重い（ゆっくり）。長いトンネル（案A）では、トンネルの中をずっとゆっくり
+  const weight = h.tunnel
+    ? (x) => { const t0 = wallS - wFrom, t1 = wallS + wTo; const out = x < t0 ? t0 - x : x > t1 ? x - t1 : 0; return 1 + 1.6 * Math.exp(-((out / 0.8) ** 2)); }
+    : (x) => 1 + 1.6 * Math.exp(-(((x - wallS) / 0.8) ** 2));
   let c = 0;
   pts[0].c = 0;
   for (let i = 1; i < pts.length; i++) { c += weight((pts[i].s + pts[i - 1].s) / 2) * (pts[i].s - pts[i - 1].s); pts[i].c = c; }

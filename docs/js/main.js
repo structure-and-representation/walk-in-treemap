@@ -7,7 +7,7 @@ import { loadLayout } from './layoutCache.js';
 import { normalizeHatches, hatchOverlaps, HATCH } from './hatchsize.js';
 import {
   roomColors, createRoom3D, disposeRoom3D, dressRoom, reorientRoom, makeWallMaterial, setHatchState, highlightHatch,
-  hatchLights, setLightUniforms, applyRoomLight, lightAtCPU, BG_INSIDE, formatAmount, listHeading, unitText, unitFrameOf, UNIT, HILITE,
+  hatchLights, setLightUniforms, applyRoomLight, lightAtCPU, BG_INSIDE, formatAmount, listHeading, unitText, unitFrameOf, UNIT, HILITE, SEE,
 } from './room.js';
 import { buildTransit, buildWalk, homeOf, frameTurns, dirOf, yawOf, pitchOf, mixAngle, standEye, floorSpot, floorMargin, overFloorHole, MIN_FLOOR_CLEAR } from './motion.js';
 import { createMinimap } from './minimap.js';
@@ -16,6 +16,7 @@ import { loadFont, textsReady, reportMissing, onTextSynced } from './text3d.js';
 import * as sound from './sound.js';
 import { formatYen } from '../lib/format.js';
 import { sectionColor, OUTSIDE, DARK_LEVEL } from './colors.js';
+import { applyHier, HIER, HA, HB } from './hierarchy.js';
 
 THREE.ColorManagement.enabled = false; // 色は palette.js の16進のまま（光はシェーダの中で掛ける）
 
@@ -59,6 +60,9 @@ async function main() {
   const lay = await loadLayout(data, { minOku, cacheUrl: LAYOUT_URL });
   const L = lay.L;
   for (const w of L.warnings) console.info('[cube] ' + w);
+  // 階層の見せ方の試作（?hier=a：区分の境を厚く／?hier=b：区分の中を見通す）。指定なしは何もしない
+  const hierInfo = applyHier(L, HIER);
+  if (hierInfo) console.info(`[cube] 階層の案 ${HIER}`, hierInfo);
   // ハッチはすべて人が通れる同じ大きさ（1.2m角）。行き先の規模は縁の太さと文字で示す
   const hatchNorm = normalizeHatches(L);
   for (const x of hatchNorm.exceptions) console.info(`[cube] 共有面が狭く、ハッチを ${x.hole.toFixed(2)}m にした: ${x.a} / ${x.b}`);
@@ -76,16 +80,23 @@ async function main() {
   camera.rotation.order = 'YXZ';
 
   await loadFont();
-  const wallMat = makeWallMaterial();
+  const wallMat = makeWallMaterial(HB ? { see: true } : null);
+  // 案B：仕切りの半透明の面（光と目盛りは壁と同じ。uniforms を共有）。床は下からも見えるよう両面、壁は部屋の内側からだけ
+  const glassMat = HB ? { floor: makeWallMaterial({ glass: true, see: true, uniforms: wallMat.uniforms, side: THREE.DoubleSide }), wall: makeWallMaterial({ glass: true, see: true, uniforms: wallMat.uniforms, side: THREE.FrontSide }) } : null;
   const interior = new THREE.Group();
   interior.name = 'interior';
   scene.add(interior);
   /** 部屋の3D（作るのは見えるようになったときだけ。離れたら捨てる：R002-05） */
   const R3 = new Map();
+  /** 案B：その部屋を「見通せる仕切り」で作るか（今いる区分と、移動中の行き先の区分の部屋） */
+  const wantSee = (id) => HB && !!S.seeSecs?.has(L.byId.get(id).sectionId);
+  const sectionRooms = (secIds) => L.rooms.filter((r) => secIds.has(r.sectionId)).map((r) => r.id);
   function ensure(id) {
     let r = R3.get(id);
+    if (r && HB && r.seeWanted !== wantSee(id)) { disposeRoom3D(r); R3.delete(id); r = null; }
     if (!r) {
-      r = createRoom3D(L, colors, wallMat, L.byId.get(id));
+      r = createRoom3D(L, colors, wallMat, L.byId.get(id), HB ? { see: wantSee(id), glassMaterial: glassMat } : undefined);
+      r.seeWanted = wantSee(id);
       r.group.visible = false;
       interior.add(r.group);
       R3.set(id, r);
@@ -139,7 +150,8 @@ async function main() {
 
   /** 部屋の組を作っておき、それ以外を捨てる。full の部屋はすべての文字、ほかは見えるようになったときに名前だけ（cull） */
   function activate(keep, fullIds = []) {
-    for (const [id, r] of R3) if (!keep.has(id)) { disposeRoom3D(r); R3.delete(id); }
+    if (HB) for (const id of sectionRooms(S.seeSecs)) keep.add(id);
+    for (const [id, r] of R3) if (!keep.has(id) || (HB && r.seeWanted !== wantSee(id))) { disposeRoom3D(r); R3.delete(id); }
     for (const id of fullIds) { const r = ensure(id); dressRoom(r, L, dirOf(S.yaw, 0), true); }
   }
   const aroundOf = (...ids) => { const s = new Set(); for (const id of ids) { s.add(id); for (const n of neighborsOf(id)) s.add(n); } return s; };
@@ -153,6 +165,8 @@ async function main() {
     frustum.setFromProjectionMatrix(projM);
     const hosts = S.anim?.type === 'transit' ? [S.anim.h.from, S.anim.h.to] : [S.roomId];
     const vis = new Set(hosts);
+    // 案B：今いる区分（移動中は行き先の区分も）の部屋は、仕切り越しに見えるので、すべて描く
+    if (HB) for (const id of sectionRooms(S.seeSecs)) vis.add(id);
     for (const id of hosts) for (const obj of R(id).hatchObjs.values()) {
       if (vis.has(obj.h.to)) continue;
       hbox.setFromPoints(cornerVecs(obj));
@@ -160,7 +174,15 @@ async function main() {
     }
     for (const id of vis) {
       const r = ensure(id);
-      if (!r.dressed) { dressRoom(r, L, dirOf(S.yaw, 0), false); r.group.updateMatrixWorld(true); applyRoomLight(r, null); }
+      // 案B：仕切りの向こうの部屋（同じ区分の、今いる部屋でも移動先でもない部屋）は、文字を薄く、1兆円の枠を出さない
+      const dim = HB && r.seeWanted && !hosts.includes(id) ? SEE.textDim : null;
+      const redim = r.dim !== dim;
+      if (redim) { r.dim = dim; r.unitMesh.visible = dim == null; for (const g of r.texts ?? []) if (g.userData.kind === 'unit') g.visible = dim == null; }
+      if (!r.dressed) {
+        dressRoom(r, L, dirOf(S.yaw, 0), false); r.group.updateMatrixWorld(true);
+        if (r.dim != null) for (const g of r.texts) if (g.userData.kind === 'unit') g.visible = false;
+        applyRoomLight(r, id === S.roomId ? S.lights : null);
+      } else if (redim) { r.group.updateMatrixWorld(true); applyRoomLight(r, id === S.roomId ? S.lights : null); }
     }
     for (const [id, r] of R3) {
       r.group.visible = vis.has(id);
@@ -175,6 +197,7 @@ async function main() {
     const room = L.byId.get(roomId);
     S.lights = hatchLights(room, colors);
     setLightUniforms(wallMat, room, S.lights);
+    if (HB) { const sb = L.sections.find((x) => x.id === room.sectionId).box; wallMat.uniforms.uSecMin.value.set(...sb.min); wallMat.uniforms.uSecMax.value.set(...sb.max); }
     if (adapt && !still && !reduced) { S.adapt = { t0: performance.now(), dur: 700 }; wallMat.uniforms.uAdapt.value = 0; }
     else { S.adapt = null; wallMat.uniforms.uAdapt.value = 1; }
     relight();
@@ -197,6 +220,7 @@ async function main() {
 
   function arrive(room, viaHatch) {
     S.roomId = room.id;
+    S.seeSecs = new Set([room.sectionId]);
     if (!S.visited.has(room.id)) S.visited.add(room.id);
     if (viaHatch) { S.trail.push(viaHatch.center.slice()); S.passed.add(pairKey(viaHatch)); }
     S.trail.push(S.pos.slice());
@@ -271,7 +295,9 @@ async function main() {
     if (outside.group.visible) outside.faceCamera(camera, vp);
     renderer.render(scene, camera);
     S.frames++;
+    if (S.rec) S.rec.push({ t: performance.now(), yaw: S.yaw / DEG, pitch: S.pitch / DEG, pos: S.pos.slice(), mode: S.mode, theta: S.orbit.theta / DEG });
     S.drawCalls = renderer.info.render.calls;
+    S.triangles = renderer.info.render.triangles;
     if (S.hover || S.selected) positionTip();
   }
 
@@ -472,6 +498,7 @@ async function main() {
     if (S.anim?.type === 'walk') finishWalk(S.anim.w);
     const from = L.byId.get(h.from), to = L.byId.get(h.to);
     const tr = buildTransit({ from, to, h, pos: S.pos, yaw: S.yaw, pitch: S.pitch, wall: L.cfg.wall });
+    if (HB && S.seeSecs) S.seeSecs.add(to.sectionId); // 行き先の区分も、仕切り越しに見える形で用意しておく
     ensure(to.id);
     dressRoom(R(to.id), L, dirOf(tr.end.yaw, 0), true); // 着いたときの向きで（着いてから作り直さない）
     if (S.selected) highlight(S.selected, false);
@@ -485,6 +512,7 @@ async function main() {
     const wasKeyboard = S.viaKeyboard || navEl.contains(document.activeElement);
     S.viaKeyboard = false;
     S.mode = 'transit';
+    releaseKeys(); kv.yaw = kv.pitch = kv.walk = 0; kv.walked = false;
     const vertical = h.kind !== 'wall';
     if (reduced && !still) {
       // 動きを減らす設定：短い暗転でつなぐ（道筋のアニメーションなし）
@@ -539,7 +567,7 @@ async function main() {
   /** 床をクリックした点（床の座標 [x, z]）。床でなければ null */
   function pickFloor(x, y) {
     if (S.mode !== 'inside' || S.anim?.type === 'transit') return null;
-    const fm = R(S.roomId).floorMesh;
+    const fm = R(S.roomId).floorPick ?? R(S.roomId).floorMesh;
     if (!fm) return null;
     ray.setFromCamera(new THREE.Vector2((x / vp.w) * 2 - 1, -(y / vp.h) * 2 + 1), camera);
     const hit = ray.intersectObject(fm, false)[0];
@@ -632,7 +660,8 @@ async function main() {
   const legendBody = legendEl.querySelector('.body');
   legendBody.innerHTML = '';
   const lg = (html) => { const d = document.createElement('div'); d.innerHTML = html; legendBody.appendChild(d); return d; };
-  lg(`大きな立方体（一辺${L.edge.toFixed(1)}m）の体積が歳出の総額。箱の1つ1つが部屋で、体積が金額に比例します。`);
+  if (HA) lg(`箱の1つ1つが部屋で、体積が金額に比例し、部屋の体積の合計が歳出の総額。区分の境は厚い壁で、全体の外形は一辺${L.edge.toFixed(1)}m（壁がなければ一辺${L.hier.edgeBefore.toFixed(1)}m）。`);
+  else lg(`大きな立方体（一辺${L.edge.toFixed(1)}m）の体積が歳出の総額。箱の1つ1つが部屋で、体積が金額に比例します。`);
   lg('<span class="sw" style="background:#8f9bb0;opacity:.95"></span>濃い箱：訪れた部屋（<span class="vis"></span>）');
   lg('<span class="sw" style="background:#8f9bb0;opacity:.3"></span>淡い箱：まだの部屋');
   lg('<span class="sw" style="background:#ff5a36;border-color:#ff5a36"></span>線：たどった道筋（点が今いる部屋）');
@@ -793,6 +822,21 @@ async function main() {
     if (typing(e.target)) return;
     if (!itemsEl.hidden && itemsEl.contains(e.target)) return;
     if (e.key === 'o' || e.key === 'O') { S.mode === 'outside' ? goInside() : goOutside(); return; }
+    // 押している間なめらかに動き続ける（矢印キー・W・S）。押下の状態だけを持ち、描画のたびに経過時間ぶん動かす（tick の applyKeyMotion）。
+    // 撮影用の ?still=1（描画ループなし）と、動きを減らす設定では、これまでどおり1回ごとの段階的な動き
+    if (continuousKeys() && KEYMAP[e.key] && (S.mode === 'inside' || S.mode === 'outside')) {
+      e.preventDefault();
+      if (!held.has(KEYMAP[e.key])) {
+        held.add(KEYMAP[e.key]);
+        if (S.mode === 'inside') {
+          if (S.anim?.type === 'turn' && e.key.startsWith('Arrow')) S.anim = null;
+          if (S.anim?.type === 'walk') { if (KEYMAP[e.key] === 'fwd' || KEYMAP[e.key] === 'back') { S.anim = null; walkRing.visible = false; } else S.anim.free = true; }
+          if (KEYMAP[e.key] === 'fwd' || KEYMAP[e.key] === 'back') hideToast();
+        }
+        kickLoop();
+      }
+      return;
+    }
     if (S.mode === 'inside') {
       const step = 6 * DEG;
       if (e.key === 'ArrowLeft') { S.yaw += step; e.preventDefault(); }
@@ -820,6 +864,65 @@ async function main() {
       requestRender();
     }
   });
+
+  // ---------------------------------------------------------------- 押している間の連続した動き（矢印キーで見回す・W／S で歩く）
+  // 作者の指摘「十字キーの移動がカクカクする」：1回ごとに 6° 跳ぶのをやめ、押している間は一定の速さで回り続け、離すと止まる。
+  // 押し始め・離したときは短い加速・減速（時定数 KEYMOVE.ease 秒）。キーの自動リピートには左右されない（押下の状態だけを見る）
+  const KEYMOVE = { yaw: 75 * DEG, pitch: 55 * DEG, fwd: 1.6, back: 1.2, orbit: 1.1, ease: 0.12, maxDt: 0.066 };
+  const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', w: 'fwd', W: 'fwd', s: 'back', S: 'back' };
+  const held = new Set();
+  const kv = { yaw: 0, pitch: 0, walk: 0, t: null, walked: false };
+  const continuousKeys = () => !still && !reduced;
+  function releaseKeys() { held.clear(); }
+  // 離したキーは、どの状態（移動の途中・外・入口の画面）でも必ず外す
+  window.addEventListener('keyup', (e) => { if (KEYMAP[e.key]) held.delete(KEYMAP[e.key]); });
+  window.addEventListener('blur', releaseKeys);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) releaseKeys(); });
+  // 描画ループ（tick）は毎フレーム回っているので、押下の状態を変えるだけでよい（描き直すのは動いている間だけ）
+  function kickLoop() { dirty = true; }
+  const keyMoving = () => held.size > 0 || Math.abs(kv.yaw) > 1e-4 || Math.abs(kv.pitch) > 1e-4 || Math.abs(kv.walk) > 1e-4;
+  /** 押下の状態から、経過時間ぶん向き・位置を動かす。動いたら true */
+  function applyKeyMotion(now) {
+    if (!keyMoving()) { kv.t = null; return false; }
+    // 加速・減速は実時間で（遅い端末でも、離せば同じ時間で止まる）。動く量は1フレームに maxDt 秒ぶんまで（画が跳ばない）
+    const rdt = kv.t == null ? 1 / 60 : clamp((now - kv.t) / 1000, 0, 0.25);
+    const dt = Math.min(rdt, KEYMOVE.maxDt);
+    kv.t = now;
+    const blockedEntry = !document.getElementById('entry')?.hidden;
+    const inside = S.mode === 'inside' && S.anim?.type !== 'transit' && !blockedEntry, outside = S.mode === 'outside' && !blockedEntry;
+    const on = (k) => (inside || outside) && held.has(k);
+    const tYaw = (on('left') ? 1 : 0) - (on('right') ? 1 : 0), tPitch = (on('up') ? 1 : 0) - (on('down') ? 1 : 0);
+    const tWalk = inside ? (on('fwd') ? KEYMOVE.fwd : 0) - (on('back') ? KEYMOVE.back : 0) : 0;
+    const a = 1 - Math.exp(-rdt / KEYMOVE.ease);
+    kv.yaw += (tYaw - kv.yaw) * a; kv.pitch += (tPitch - kv.pitch) * a; kv.walk += (tWalk - kv.walk) * a;
+    // 目標が 0 で、速さが最高の 3% 未満になったら止める（回る速さ約2°/秒、歩く速さ約5cm/秒）
+    for (const k of ['yaw', 'pitch', 'walk']) if (Math.abs(kv[k]) < (k === 'walk' ? 0.05 : 0.03) && !(k === 'yaw' ? tYaw : k === 'pitch' ? tPitch : tWalk)) kv[k] = 0;
+    if (inside) {
+      S.yaw += kv.yaw * KEYMOVE.yaw * dt;
+      S.pitch = clamp(S.pitch + kv.pitch * KEYMOVE.pitch * dt, -88 * DEG, 88 * DEG);
+      if ((kv.yaw || kv.pitch) && S.anim?.type === 'walk') S.anim.free = true;
+      if (kv.walk) {
+        // 見ている水平の向きへ歩く。壁の手前（floorMargin）で止まる。床の穴の上は通り過ぎてよいが、止まるときは穴の外へ寄せる
+        const room = L.byId.get(S.roomId), m = floorMargin(room), d = dirOf(S.yaw, 0);
+        const x = clamp(S.pos[0] + d[0] * kv.walk * dt, room.inner.min[0] + m, room.inner.max[0] - m);
+        const z = clamp(S.pos[2] + d[2] * kv.walk * dt, room.inner.min[2] + m, room.inner.max[2] - m);
+        sound.walked(Math.hypot(x - S.pos[0], z - S.pos[2]));
+        S.pos = [x, standEye(room), z];
+        kv.walked = true;
+      } else if (kv.walked && !held.has('fwd') && !held.has('back')) {
+        kv.walked = false;
+        S.walks++;
+        S.trail.push(S.pos.slice());
+        const room = L.byId.get(S.roomId);
+        if (overFloorHole(room, S.pos[0], S.pos[2], 0.02)) startWalk([S.pos[0], S.pos[2]]); // 穴の上で止まらない：いちばん近い床へ短く歩く
+      }
+    } else if (outside) {
+      S.orbit.theta -= kv.yaw * KEYMOVE.orbit * dt;
+      S.orbit.phi = clamp(S.orbit.phi + kv.pitch * KEYMOVE.orbit * dt, -1.45, 1.45);
+      const o = orbitPose(); camera.position.copy(o.pos); camera.quaternion.copy(o.quat);
+    } else { kv.yaw = kv.pitch = kv.walk = 0; }
+    return true;
+  }
 
   // 音（既定はオフ。ボタンで開始）
   sound.attachButton(soundBtn);
@@ -877,6 +980,7 @@ async function main() {
       if (u >= 1) S.adapt = null;
       active = true;
     }
+    if (applyKeyMotion(now)) active = true;
     if (active || dirty) render();
     requestAnimationFrame(tick);
   }
@@ -897,6 +1001,7 @@ async function main() {
   const firstHint = () => { if (start.name === '予備費') showToast('床を押すとそこへ歩き、壁の穴を選ぶと隣の部屋へ進みます。', 9000); };
   if (entryEl && (!still || params.get('entry') === '1') && params.get('entry') !== '0') {
     entryEl.hidden = false;
+    releaseKeys();
     const btn = $('#enter');
     btn.focus();
     btn.addEventListener('click', () => { entryEl.hidden = true; stageEl.focus(); firstHint(); }, { once: true });
@@ -931,7 +1036,7 @@ async function main() {
   }
   const countTexts = () => { let n = 0; for (const r of R3.values()) for (const g of r.texts ?? []) g.traverse((o) => { if (o.isMesh && o.text !== undefined) n++; }); return n; };
   Object.assign(api, {
-    L, S, camera, renderer, scene, hatchNorm, sound, layoutSource: lay.source, layoutMs: lay.ms, darkLevel: DARK_LEVEL,
+    L, S, camera, renderer, scene, hatchNorm, sound, layoutSource: lay.source, layoutMs: lay.ms, darkLevel: DARK_LEVEL, hier: HIER, hierInfo,
     render: settle,
     state() {
       const r = L.byId.get(S.roomId);
@@ -954,7 +1059,7 @@ async function main() {
           center: o.worldCenter, screen: screenOf(o.worldCenter), labelForced: o.labelForced, label: o.label?.text,
           visitedDest: o.state.visitedDest, passed: o.state.passed, ring: o.passRing.visible, frameColor: o.frames[0] ? '#' + o.frames[0].material.color.getHexString() : null, hoverRim: !!o.hoverRim?.visible, dark: o.dark,
           // 強調の検査用：縁（frames）の色すべて、強調中か、漏れ光の強め方、文字の大きさ、穴の画面上の箱（画素）
-          frameColors: o.frames.map((f) => '#' + f.material.color.getHexString()), on: !!o.on,
+          frameColors: o.frames.map((f) => '#' + f.material.color.getHexString()), on: !!o.on, inPartition: !!o.inPartition,
           glowBoost: S.lights[L.byId.get(S.roomId).hatches.findIndex((x) => x.id === o.h.id)]?.boost ?? 1, labelSize: o.label?.fontSize ?? null,
           holeBox: (() => { const q = o.corners.map(screenOf); return { x0: Math.min(...q.map((v) => v.x)), x1: Math.max(...q.map((v) => v.x)), y0: Math.min(...q.map((v) => v.y)), y1: Math.max(...q.map((v) => v.y)) }; })() };
       });
@@ -1045,6 +1150,7 @@ async function main() {
       const from = L.byId.get(h.from), to = L.byId.get(h.to);
       const saved = { pos: S.pos.slice(), yaw: S.yaw, pitch: S.pitch };
       const tr = buildTransit({ from, to, h, pos: S.pos, yaw: S.yaw, pitch: S.pitch, wall: L.cfg.wall });
+      if (HB && S.seeSecs) S.seeSecs.add(to.sectionId);
       ensure(to.id);
       dressRoom(R(to.id), L, dirOf(tr.end.yaw, 0), true);
       const st = tr.at(u);
@@ -1075,6 +1181,13 @@ async function main() {
       const a = ph.lastIndexOf('A'), c = ph.indexOf('C');
       return { duration: tr.duration, length: tr.length, wallU: us.length ? [us[0], us[us.length - 1]] : null,
         uBefore: uAt(-2.0), uWall: uAt(-0.9), uAfter: uAt(1.2), uRise: (a / 400) * 0.6, uLand: (c + (400 - c) * 0.5) / 400, end: tr.end.pos };
+    },
+    /** 移動の道筋で、ハッチの中心（区分の境）から法線の向きに d m の所を通る時刻 u（撮影用） */
+    transitU(id, d) {
+      const h = hatchById(id);
+      const tr = buildTransit({ from: L.byId.get(h.from), to: L.byId.get(h.to), h, pos: S.pos, yaw: S.yaw, pitch: S.pitch, wall: L.cfg.wall });
+      for (let i = 0; i <= 2000; i++) { const st = tr.at(i / 2000); if (st.pos.reduce((a, v, k) => a + (v - h.center[k]) * h.normal[k], 0) >= d) return i / 2000; }
+      return 1;
     },
     probeTransit(id, n = 200) {
       const h = hatchById(id);
@@ -1147,7 +1260,7 @@ async function main() {
     },
     /** 性能：描画呼び出し、文字の数、作ってある部屋の数、GPU のジオメトリ・テクスチャの数、描いたフレームの数 */
     perf() {
-      return { drawCalls: S.drawCalls, texts: countTexts(), roomsBuilt: R3.size, visibleRooms: S.visibleNow.size, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, frames: S.frames };
+      return { drawCalls: S.drawCalls, triangles: renderer.info.render.triangles, texts: countTexts(), roomsBuilt: R3.size, visibleRooms: S.visibleNow.size, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, frames: S.frames };
     },
     /** 画面に出ている文字（HUD、内訳の札、3D の名前と一覧）：金額と内訳の照合用 */
     async displayed() {
@@ -1190,6 +1303,9 @@ async function main() {
     },
     async showItems(on = true) { if (on) openItems(); else closeItems(); await settle(); return !itemsEl.hidden; },
     setReduced(v) { reduced = !!v; return reduced; },
+    /** 描いたフレームごとの向き・位置を記録する（start）／記録を返して止める（stop）。押し続けの検査用 */
+    record(on = true) { if (on) { S.rec = []; return true; } const r = S.rec ?? []; S.rec = null; return r; },
+    keyMotion: () => ({ held: [...held], yaw: kv.yaw, pitch: kv.pitch, walk: kv.walk, continuous: continuousKeys() }),
     rooms: () => L.rooms.map((r) => ({ ...roomInfo(r), hatches: r.hatches.map((h) => h.id), merged: r.merged, items: r.items })),
     layoutSummary: () => ({ edge: L.edge, totalVol: L.totalVol, statedOku: L.statedOku, m3PerOku: L.m3PerOku, rooms: L.rooms.length, hatchPairs: L.hatches.length / 2, warnings: L.warnings, source: lay.source, ms: lay.ms }),
     standEye: (id) => standEye(L.byId.get(id)),

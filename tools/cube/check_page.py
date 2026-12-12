@@ -22,6 +22,9 @@
      キーボード（Tab → Enter、W で歩く）でも数回
   5. 外へ出る／中へ戻る：戻ったとき元の位置か
   6. コンソールの error・pageerror・読み込み失敗がないこと
+--hier a|b で、階層の見せ方の案（?hier=a / ?hier=b）のページを同じ項目で調べる（結果は cube-checks-hier-a.json など）。
+ハッチの縁取りは「なし」が既定（作者の決定 2026-12-12）：選んでいる間だけ細い縁（hoverRim）が出る。案B の仕切りの中の開口だけは、いつも細い縁がある。
+描画ループを動かすページ（実時間・タッチ・動きを減らす）では、入口の画面の「中に入る」を押してから調べる。
 GPU のない環境では Chromium のソフトウェア描画（SwiftShader）で WebGL を動かす。
 """
 import argparse, json, pathlib, random, subprocess, sys, time
@@ -44,11 +47,22 @@ def open_page(browser, url, logs, vp=(1280, 720), **ctx):
     pg.on("requestfailed", lambda r: logs.append(("requestfailed", r.url)))
     # 外部への通信がないこと（同じ配信元以外へのリクエストを記録する）
     pg.on("request", lambda r: logs.append(("external", r.url)) if not r.url.startswith(("http://localhost", "http://127.0.0.1", "data:", "blob:")) else None)
-    pg.goto(url)
+    pg.goto(with_hier(url))
     pg.wait_for_selector("body[data-ready='1'], body[data-error='1']", state="attached", timeout=180000)
     if pg.evaluate("() => document.body.dataset.error === '1'"):
         raise SystemExit("ページの準備に失敗: " + pg.inner_text("#status"))
+    # 入口の画面（描画ループを動かすページで出る）：「中に入る」を押す
+    if pg.evaluate("() => { const e = document.getElementById('entry'); return !!e && !e.hidden; }"):
+        pg.click("#enter")
+        pg.wait_for_function("() => document.getElementById('entry').hidden", timeout=5000)
     return pg
+
+
+HIER = None
+def with_hier(url):
+    if not HIER:
+        return url
+    return url + ("&" if "?" in url else "?") + "hier=" + HIER
 
 
 IN_PAGE = r"""() => {
@@ -222,6 +236,19 @@ def tour_perf(pg):
             if st["drawCalls"] > worst["drawCalls"]:
                 worst = {**st, "room": rid, "yaw": yaw}
     return {"afterTour": after, "drawCallsMean": round(sum(calls) / len(calls), 1), "drawCallsMax": worst}
+
+
+def section_perf(pg):
+    """いちばん部屋の多い区分の全部屋で、4方向と見上げ・見下ろしの描画呼び出し（案B は区分の部屋をまとめて描くので、ここが最も重い）"""
+    rooms = pg.evaluate("() => { const L = __cube.L; const n = new Map(); for (const r of L.rooms) n.set(r.sectionName, (n.get(r.sectionName) || 0) + 1); const sec = [...n].sort((a, b) => b[1] - a[1])[0][0]; return L.rooms.filter(r => r.sectionName === sec).map(r => r.id); }")
+    calls, worst = [], {"drawCalls": 0}
+    for rid in rooms:
+        for yaw, pitch in ((0, 0), (90, 0), (180, 0), (270, 0), (0, 60), (0, -60)):
+            st = pg.evaluate("async (a) => { await __cube.goto(a.r); await __cube.look(a.y, a.p); return __cube.perf(); }", {"r": rid, "y": yaw, "p": pitch})
+            calls.append(st["drawCalls"])
+            if st["drawCalls"] > worst["drawCalls"]:
+                worst = {**st, "room": rid, "yaw": yaw, "pitch": pitch}
+    return {"section": rooms[0].split("/")[0], "rooms": len(rooms), "views": len(calls), "drawCallsMean": round(sum(calls) / len(calls), 1), "drawCallsMax": worst}
 
 
 def outside_labels_check(pg, fails):
@@ -555,7 +582,7 @@ def realtime(browser, base, logs, fails, n=12, seed=7):
                 pg.wait_for_function("(r) => __cube.state().mode === 'inside' && __cube.state().roomId !== r", arg=st0["roomId"], timeout=20000)
             except Exception:
                 fails.append("音をオンにした移動が終わらない")
-    pg.keyboard.press("w")
+    pg.keyboard.down("w"); pg.wait_for_timeout(600); pg.keyboard.up("w")
     pg.wait_for_timeout(2500)
     snd2 = pg.evaluate("() => ({ on: __cube.sound.isOn(), desc: __cube.sound.describe(), room: __cube.state().room.section })")
     if not snd2["desc"] or snd2["desc"].get("section") != snd2["room"]:
@@ -571,12 +598,9 @@ def realtime(browser, base, logs, fails, n=12, seed=7):
     idle = f1 - f0
     if idle > 0:
         fails.append(f"何もしていない1秒間に {idle} フレーム描いた")
-    # 矢印キーで見回す
-    y0 = pg.evaluate("() => __cube.state().yaw")
-    pg.keyboard.press("ArrowLeft"); pg.keyboard.press("ArrowLeft")
-    y1 = pg.evaluate("() => __cube.state().yaw")
-    if abs((y1 - y0) - 12) > 0.5:
-        fails.append(f"矢印キーで見回せない: {y0} → {y1}")
+    # 矢印キー・W／S：押している間なめらかに動き続け、離すと止まる
+    held = hold_keys_check(pg, fails)
+    y0 = y1 = 0
     # ドラッグで見回す（上下も）
     p0 = pg.evaluate("() => __cube.state()")
     pg.mouse.move(640, 600); pg.mouse.down(); pg.mouse.move(700, 400, steps=8); pg.mouse.up()
@@ -594,22 +618,107 @@ def realtime(browser, base, logs, fails, n=12, seed=7):
     same = all(abs(a - b) < 1e-6 for a, b in zip(before["pos"], after["pos"])) and before["roomId"] == after["roomId"]
     if not same:
         fails.append("外から戻ったとき、元の部屋・位置に戻らない")
-    # W で前へ歩く
-    w0 = pg.evaluate("() => __cube.state()")
-    pg.keyboard.press("w")
-    try:
-        pg.wait_for_function("() => __cube.state().anim === null && __cube.state().walks > 0", timeout=15000)
-    except Exception:
-        pass
-    w1 = pg.evaluate("() => __cube.state()")
-    walked_w = ((w1["pos"][0] - w0["pos"][0]) ** 2 + (w1["pos"][2] - w0["pos"][2]) ** 2) ** 0.5
-    if walked_w < 0.2 or not w1["inside"]:
-        fails.append(f"W で前へ歩けない: {walked_w:.2f}m inside={w1['inside']}")
+    walked_w = held["W"]["moved"]
     pg.close()
-    return {"panelHatchClicks": panel_res, "floorClicks": floor_res, "keyW": round(walked_w, 2), "keyboardReach": reach, "sound": {"start": snd, "after": snd2}, "idleFrames": idle,
+    return {"heldKeys": held, "panelHatchClicks": panel_res, "floorClicks": floor_res, "keyW": round(walked_w, 2), "keyboardReach": reach, "sound": {"start": snd, "after": snd2}, "idleFrames": idle,
             "clicks": res, "keyboard": kb, "arrowYawDelta": round(y1 - y0, 2), "dragYawDelta": round(p1["yaw"] - p0["yaw"], 1),
             "dragPitchDelta": round(p1["pitch"] - p0["pitch"], 1), "outsideRoundTrip": same}
 
+
+
+def hold_keys_check(pg, fails):
+    """押し続けの操作（作者の指摘「十字キーの移動がカクカクする」）：
+    ・押している間、描いたフレームごとに向き（位置）が少しずつ、途切れずに変わる：加速が終わったあとのフレームで、変化が0のフレームがない、
+      1フレームの変化が上限（MAX_TURN）以内、最大と中央値の比が小さい（段になっていない）
+    ・離すと止まる（0.8秒以内に変化が0、その後は描き直さない）
+    ・左右を同時に押すと回らない。W を押し続けると壁の手前で止まる（部屋の内側、床の穴の上でない）。ウィンドウが裏に回ると止まる"""
+    import statistics
+    out = {}
+    pg.evaluate("async () => { await __cube.hover(null); }")
+    pg.focus("#stage")
+
+    def seg(keys, hold_ms, kind, after_ms=1300):
+        pg.evaluate("() => __cube.record(true)")
+        t0 = pg.evaluate("() => performance.now()")
+        for k in keys: pg.keyboard.down(k)
+        pg.wait_for_timeout(hold_ms)
+        t1 = pg.evaluate("() => performance.now()")
+        for k in keys: pg.keyboard.up(k)
+        pg.wait_for_timeout(after_ms)
+        rec = pg.evaluate("() => __cube.record(false)")
+        val = (lambda f: f["yaw"]) if kind == "yaw" else (lambda f: f["pitch"]) if kind == "pitch" else (lambda f: f["pos"])
+        if kind == "pos":
+            d = [((b["pos"][0] - a["pos"][0]) ** 2 + (b["pos"][2] - a["pos"][2]) ** 2) ** 0.5 for a, b in zip(rec, rec[1:])]
+        else:
+            d = [abs(val(b) - val(a)) for a, b in zip(rec, rec[1:])]
+        ts = [f["t"] for f in rec[1:]]
+        steady = [x for x, t in zip(d, ts) if t0 + 350 < t < t1 - 30]
+        after = [x for x, t in zip(d, ts) if t > t1 + 800]
+        last = max([t for x, t in zip(d, ts) if x > 1e-6], default=t0)
+        total = sum(d)
+        r = {"frames": len(rec), "steadyFrames": len(steady), "maxPerFrame": round(max(steady), 3) if steady else None,
+             "medianPerFrame": round(statistics.median(steady), 3) if steady else None, "zeroInSteady": sum(1 for x in steady if x < 1e-6),
+             "moved": round(total, 3), "stopAfterRelease": round((last - t1) / 1000, 2), "framesAfterStop": len([t for t in ts if t > t1 + 800])}
+        return r, after
+
+    for name, keys, kind in (("ArrowLeft", ["ArrowLeft"], "yaw"), ("ArrowUp", ["ArrowUp"], "pitch"), ("ArrowDown", ["ArrowDown"], "pitch")):
+        r, after = seg(keys, 1500 if kind == "yaw" else 700, kind)
+        out[name] = r
+        if r["steadyFrames"] < 3 or r["zeroInSteady"] or r["maxPerFrame"] > MAX_TURN or r["maxPerFrame"] > 3 * max(1e-6, r["medianPerFrame"]):
+            fails.append(f"{name} を押している間の動きがなめらかでない: {r}")
+        if any(x > 1e-6 for x in after) or r["stopAfterRelease"] > 0.8:
+            fails.append(f"{name} を離しても止まらない: {r}")
+    # 左右を同時に押すと回らない
+    r, _ = seg(["ArrowLeft", "ArrowRight"], 1000, "yaw")
+    out["LeftRight"] = r
+    if r["maxPerFrame"] is None or r["maxPerFrame"] > 1e-6:
+        fails.append(f"左右を同時に押すと回る: {r}")
+    # W を押し続ける（短く）：歩き続け、離すと止まる
+    pg.evaluate("async () => { await __cube.goto('社会保障関係費/年金給付費'); await __cube.look(0, 0); }")
+    pg.wait_for_timeout(300)
+    r, after = seg(["w"], 1500, "pos")
+    out["W"] = r
+    st = pg.evaluate("() => __cube.state()")
+    if r["steadyFrames"] < 3 or r["zeroInSteady"] or r["moved"] < 0.8 or r["maxPerFrame"] > 3 * max(1e-6, r["medianPerFrame"]):
+        fails.append(f"W を押している間の歩きがなめらかでない: {r}")
+    if any(x > 1e-6 for x in after) or not st["inside"]:
+        fails.append(f"W を離しても止まらない／部屋の外: {r} inside={st['inside']}")
+    # S（後ろへ）
+    r, _ = seg(["s"], 800, "pos")
+    out["S"] = r
+    if r["moved"] < 0.3:
+        fails.append(f"S で後ろへ歩けない: {r}")
+    # W を長く押し続けて壁まで：壁の手前で止まる、床の穴の上でない
+    pg.evaluate("async () => { await __cube.goto('予備費'); await __cube.look(90, 0); }")
+    pg.keyboard.down("w"); pg.wait_for_timeout(9000); pg.keyboard.up("w"); pg.wait_for_timeout(1500)
+    st = pg.evaluate("() => __cube.state()")
+    out["WtoWall"] = {"inside": st["inside"], "floorClear": round(st["floorClear"], 2), "floorMargin": st["floorMargin"], "overHole": st["overHole"], "standing": st["standing"]}
+    if not st["inside"] or st["overHole"] or not st["standing"] or st["floorClear"] < min(st["floorMargin"], 0.3) - 1e-6:
+        fails.append(f"W を押し続けたとき、壁の手前・床の上で止まらない: {out['WtoWall']}")
+    # 押したままウィンドウが裏に回る（blur）と止まる
+    pg.keyboard.down("ArrowLeft"); pg.wait_for_timeout(400)
+    pg.evaluate("() => window.dispatchEvent(new Event('blur'))")
+    pg.wait_for_timeout(900)
+    y0 = pg.evaluate("() => __cube.state().yaw"); pg.wait_for_timeout(500); y1 = pg.evaluate("() => __cube.state().yaw")
+    pg.keyboard.up("ArrowLeft")
+    out["blur"] = {"yawAfter": round(y1 - y0, 3), "held": pg.evaluate("() => __cube.keyMotion().held")}
+    if abs(y1 - y0) > 1e-6:
+        fails.append(f"ウィンドウが裏に回っても回り続ける: {out['blur']}")
+    # ハッチの移動の途中でキーを離す：着いたあと回り続けない
+    hs = pg.evaluate("() => __cube.hatches().filter(h => h.screen.onScreen && document.elementFromPoint(h.screen.x, h.screen.y)?.tagName === 'CANVAS')")
+    if hs:
+        st0 = pg.evaluate("() => __cube.state()")
+        pg.keyboard.down("ArrowLeft"); pg.wait_for_timeout(200)
+        pg.mouse.click(hs[0]["screen"]["x"], hs[0]["screen"]["y"])
+        pg.wait_for_timeout(500)
+        pg.keyboard.up("ArrowLeft")
+        pg.wait_for_function("(r) => __cube.state().mode === 'inside' && __cube.state().roomId !== r", arg=st0["roomId"], timeout=20000)
+        pg.wait_for_timeout(600)
+        y0 = pg.evaluate("() => __cube.state().yaw"); pg.wait_for_timeout(600); y1 = pg.evaluate("() => __cube.state().yaw")
+        out["releaseInTransit"] = {"yawAfter": round(y1 - y0, 3)}
+        if abs(y1 - y0) > 1e-6:
+            fails.append(f"移動の途中で矢印キーを離したのに、着いたあと回り続ける: {out['releaseInTransit']}")
+    return out
 
 
 def hatch_emphasis_check(pg, fails):
@@ -648,14 +757,17 @@ def hatch_emphasis_check(pg, fails):
         return float(white), float((0.2126 * lin[:, 0] + 0.7152 * lin[:, 1] + 0.0722 * lin[:, 2]).mean())
 
     # 全部屋・全ハッチの縁：白い枠がなく、縁の数が（同じ区分は1、別の区分は縁＋内縁の2）
-    allr = pg.evaluate("async () => { const out = []; for (const r of __cube.rooms()) { await __cube.goto(r.id); out.push(...__cube.hatches().map((h) => ({ room: r.id, id: h.id, same: h.sameSection, colors: h.frameColors }))); } return out; }")
+    allr = pg.evaluate("async () => { const out = []; for (const r of __cube.rooms()) { await __cube.goto(r.id); out.push(...__cube.hatches().map((h) => ({ room: r.id, id: h.id, same: h.sameSection, colors: h.frameColors, part: h.inPartition, hoverRim: h.hoverRim }))); } return out; }")
     for h in allr:
-        if len(h["colors"]) != (1 if h["same"] else 2):
+        # 縁取りなし（既定）：縁は0。案B の仕切りの中の開口だけ、いつも細い縁が1つ。選んでいないときに細い縁（hoverRim）は出ない
+        if len(h["colors"]) != (1 if h["part"] else 0):
             fails.append(f"ハッチの縁の数が違う: {h['room']} {h['id']} {len(h['colors'])}")
+        if h["hoverRim"]:
+            fails.append(f"選んでいないのに細い縁が出ている: {h['room']} {h['id']}")
         for col in h["colors"]:
             if lum(col) > 0.55 and chroma(col) < 40:
                 fails.append(f"ハッチの縁に白っぽい色: {h['room']} {h['id']} {col}")
-    res_all = {"hatchesChecked": len(allr), "sameSection": sum(1 for h in allr if h["same"]), "crossSection": sum(1 for h in allr if not h["same"])}
+    res_all = {"hatchesChecked": len(allr), "sameSection": sum(1 for h in allr if h["same"]), "crossSection": sum(1 for h in allr if not h["same"]), "inPartition": sum(1 for h in allr if h["part"])}
     pg.evaluate("async () => { await __cube.goto('予備費'); await __cube.look(__cube.state().yaw, 0); }")
     pg.evaluate("document.head.appendChild(Object.assign(document.createElement('style'), { id: 'noui', textContent: 'body > *:not(#stage) { opacity: 0 !important; }' }))")
     hs = pg.evaluate("() => __cube.hatches()")
@@ -695,7 +807,7 @@ def hatch_emphasis_check(pg, fails):
                 off = [x for x in pg.evaluate("() => __cube.hatches()") if x["id"] == hid][0]
                 y_ref = ring_stats(pg.screenshot(), off["holeBox"], pad)[1]
             # 縁取りなし（既定）のときは、選んでいる間だけ出る細い縁（hoverRim）で確かめる
-            norim = not base["frameColors"]
+            norim = not base["frameColors"] or base.get("inPartition")
             lb, la = (0.0, 1.0 if on.get("hoverRim") else 0.0) if norim else (lum(base["frameColors"][0]), lum(on["frameColors"][0]))
             if norim and base.get("hoverRim"):
                 fails.append(f"選んでいないのに細い縁が出ている（{mode}）: {hid}")
@@ -728,11 +840,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://localhost:8777/")
     ap.add_argument("--clicks", type=int, default=12)
+    ap.add_argument("--hier", choices=["a", "b"])
     a = ap.parse_args()
+    global HIER, OUT
+    HIER = a.hier
+    if HIER:
+        OUT = OUT.with_name(f"cube-checks-hier-{HIER}.json")
     fails, logs = [], []
     report = {}
     # 1
-    r = subprocess.run(["node", str(ROOT / "tools/cube/check_layout.mjs"), "--json"], capture_output=True, text=True)
+    r = subprocess.run(["node", str(ROOT / "tools/cube/check_layout.mjs"), "--json"] + (["--hier", HIER] if HIER else []), capture_output=True, text=True)
     lay = json.loads(r.stdout)
     report["layout"] = {k: lay[k] for k in ("ok", "edge", "rooms", "hatchPairs", "sumVolume", "maxRelVolumeError", "overlaps", "hatchOverlaps", "isolated", "minEdge", "maxAspect", "hatchesPerRoom", "yobihi", "warnings", "fails")}
     if r.returncode != 0:
@@ -761,6 +878,7 @@ def main():
         # 3
         report["tour"] = tour(pg, fails)
         report["perf"] = tour_perf(pg)
+        report["perfLargestSection"] = section_perf(pg)
         report["amounts"] = amounts_check(pg, fails)
         report["outsideLabels"] = outside_labels_check(pg, fails)
         lt = pg.evaluate("async () => { await __cube.goto('社会保障関係費/年金給付費'); return __cube.lightInfo(); }")
@@ -818,8 +936,11 @@ def main():
     print(f"実時間のクリック移動: {len(rt['clicks'])} 回、すべて内側 {all(c['inside'] for c in rt['clicks'])}、時間 " + ", ".join(f"{c['seconds']}" for c in rt["clicks"]))
     print("パネルの下のハッチ: " + ", ".join(f"{p['panel']}={'移動' if p.get('moved') else p.get('skipped', '失敗')}" for p in rt["panelHatchClicks"]))
     print(f"床のクリック: {len(rt['floorClicks'])} 回、すべて内側 {all(f['inside'] and f['standing'] for f in rt['floorClicks'])}、" + ", ".join(f"{f['dist']}m/{f['seconds']}s" for f in rt["floorClicks"]) + f"、W {rt['keyW']}m")
+    print("押し続けの操作: " + "、".join(f"{k} {v}" for k, v in rt["heldKeys"].items()))
     print(f"キーボード: {rt['keyboard']}、矢印 {rt['arrowYawDelta']}°、ドラッグ yaw {rt['dragYawDelta']}° pitch {rt['dragPitchDelta']}°、外との往復 {rt['outsideRoundTrip']}")
     pf = report["perf"]
+    ps = report["perfLargestSection"]
+    print(f"描画（いちばん部屋の多い区分 {ps['section']} の {ps['rooms']} 部屋 × 6方向）: 平均 {ps['drawCallsMean']}・最大 {ps['drawCallsMax']['drawCalls']}（{ps['drawCallsMax'].get('room')}、三角形 {ps['drawCallsMax'].get('triangles')}、描いた部屋 {ps['drawCallsMax'].get('visibleRooms')}）")
     print(f"描画: 全部屋めぐりの後 {pf['afterTour']}、全部屋×4方向の描画呼び出し 平均 {pf['drawCallsMean']}・最大 {pf['drawCallsMax']['drawCalls']}（{pf['drawCallsMax'].get('room')}）、何もしない1秒の描画 {rt['idleFrames']} フレーム")
     am = report["amounts"]
     print(f"金額と内訳: budget.json の {am['leaves']} 項目、画面に出た {am['shown']}、漏れ {am['missing']}、重複 {am['dup']}、不一致 {am['wrong']}、余分 {am['extra']}、1兆円の枠の文字がない部屋 {len(am['unitLabelMissing'])}")
