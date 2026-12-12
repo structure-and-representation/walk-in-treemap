@@ -1,0 +1,17 @@
+{
+  "note": "暫定データ。verified=true の値だけが財務省資料で確認済み。P0 の data/budget.json が出来たら置き換える。",
+  "unit": "億円",
+  "fiscal_year": "令和8年度当初予算（一般会計歳出）",
+  "total": 1223092,
+  "children": [
+    {"name": "社会保障関係費", "value": 390559, "verified": true, "source": "https://www.mof.go.jp/policy/budget/fiscal_condition/related_data/202610_04.pdf"},
+    {"name": "国債費", "value": 312758, "verified": true, "source": "https://www.mof.go.jp/about_mof/mof_budget/budget/fy2026/20251226.html",
+      "children": [
+        {"name": "債務償還費", "value": 182086, "verified": true},
+        {"name": "利子及割引料", "value": 130371, "verified": true},
+        {"name": "国債事務取扱費", "value": 300, "verified": true}
+      ]},
+    {"name": "地方交付税交付金等", "value": 208778, "verified": true, "source": "https://www.mof.go.jp/public_relations/finance/202603/202603c.pdf"},
+    {"name": "社会保障関係費以外の一般歳出（内訳は未確認）", "value": 310998, "verified": true, "source": "https://www.mof.go.jp/policy/budget/fiscal_condition/related_data/202610_04.pdf"}
+  ]
+}

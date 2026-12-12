@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>walk-in-treemap — 令和8年度一般会計歳出の中を歩く</title>
+  <meta name="description" content="日本の令和8年度一般会計歳出（総額122兆3,092億円）のツリーマップを3D空間にして、その内部を目線の高さで進むデータ可視化。">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #dce9f4; font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; }
+    #stage { position: fixed; inset: 0; }
+    #stage canvas { display: block; width: 100%; height: 100%; }
+    #status { position: fixed; left: 12px; bottom: 12px; margin: 0; padding: 6px 10px; border-radius: 4px;
+      background: rgba(255, 255, 255, .85); color: #333; font-size: 14px; }
+    #status[hidden] { display: none; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.js",
+      "d3-hierarchy": "./vendor/d3-hierarchy/d3-hierarchy.mjs"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage" role="img" aria-label="令和8年度一般会計歳出のツリーマップを3D空間にした図"></div>
+  <p id="status">読み込み中…</p>
+  <noscript>このページの表示にはJavaScriptが必要です。</noscript>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
