@@ -892,7 +892,15 @@ async function main() {
   reportMissing();
   statusEl.hidden = true;
   render();
-  if (start.name === '予備費') showToast('この部屋が1兆円。一辺およそ10メートル（1,000㎥）です。床の隅の細い線の枠が1兆円の立方体。床を押すとそこへ歩き、ハッチを選ぶと隣の部屋へ。', 10000);
+  // 入口の画面：初めての人に、これが何かを先に伝える。「中に入る」で最初の部屋に立つ（撮影用の ?still=1 では出さない。?entry=1 で出す）
+  const entryEl = $('#entry');
+  const firstHint = () => { if (start.name === '予備費') showToast('床を押すとそこへ歩き、壁の穴を選ぶと隣の部屋へ進みます。', 9000); };
+  if (entryEl && (!still || params.get('entry') === '1') && params.get('entry') !== '0') {
+    entryEl.hidden = false;
+    const btn = $('#enter');
+    btn.focus();
+    btn.addEventListener('click', () => { entryEl.hidden = true; stageEl.focus(); firstHint(); }, { once: true });
+  } else firstHint();
   if (!still) requestAnimationFrame(tick);
 
   // ---------------------------------------------------------------- テスト用の入口

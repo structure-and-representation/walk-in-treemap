@@ -868,22 +868,28 @@ function buildTexts(R, L, fw, keys, out, full) {
       maxF = clamp(Math.min(f.uLen * 0.16, f.vLen * 0.16, viewD * 0.16), 0.1, 2.6);
       cands = (F, w, h) => gridCands(f, w, h, fr, 0);
     }
+    // 最初の部屋（予備費＝ちょうど1兆円）は、費目名ではなく「この部屋が 1兆円」を大きく出す（物差しになる金額が主役。費目名は小さく添える）
+    const isUnitRoom = room.name === '予備費';
+    const amtText = isUnitRoom ? '1兆円' : formatYen(room.value);
+    const amtK = isUnitRoom ? 1.15 : 0.62;
+    const infoText = isUnitRoom ? `費目は「予備費」　${formatDims(room)}` : info;
     let lines = null;
     const sizeOf = (F) => {
-      lines = wrapName(room.name, Math.max(4, (f.uLen * 0.85) / F), 3);
-      const w = Math.max(Math.max(...lines.map(widthEm)) * F, widthEm(formatYen(room.value)) * F * 0.62, widthEm(info) * F * 0.24);
-      return [w, lines.length * F * 1.12 + F * 0.62 * 1.2 + F * 0.24 * 1.6];
+      lines = isUnitRoom ? ['この部屋が'] : wrapName(room.name, Math.max(4, (f.uLen * 0.85) / F), 3);
+      const w = Math.max(Math.max(...lines.map(widthEm)) * F, widthEm(amtText) * F * amtK, widthEm(infoText) * F * 0.24);
+      return [w, lines.length * F * 1.12 + F * amtK * 1.2 + F * 0.24 * 1.6];
     };
+    if (isUnitRoom) maxF *= 0.72; // 金額の行が大きいぶん、全体を少し小さくして視界に収める
     const got = fit(f, fr, sizeOf, maxF, Math.min(0.16, maxF * 0.6), cands, F0pad(maxF));
     if (!got) continue;
     sizeOf(got.F);
-    const F = got.F, amtF = F * 0.62, infoF = Math.max(F * 0.24, f.kind === 'floor' ? 0.09 : 0), top = got.h / 2;
+    const F = got.F, amtF = F * amtK, infoF = Math.max(F * 0.24, f.kind === 'floor' ? 0.09 : 0), top = got.h / 2;
     const g = new THREE.Group();
     const tn = makeText({ text: lines.join('\n'), size: F, color: SPACE.textDark, outline: SPACE.textDarkOutline, outlineWidth: '3%', outlineOpacity: 0.55, anchorY: 'top', lineHeight: 1.12 });
     tn.position.y = top;
-    const ta = makeText({ text: formatYen(room.value), size: amtF, color: SPACE.textDark, outline: SPACE.textDarkOutline, outlineWidth: '3%', outlineOpacity: 0.55, anchorY: 'top' });
+    const ta = makeText({ text: amtText, size: amtF, color: SPACE.textDark, outline: SPACE.textDarkOutline, outlineWidth: '3%', outlineOpacity: 0.55, anchorY: 'top' });
     ta.position.y = top - lines.length * F * 1.12 - amtF * 0.05;
-    const ti = makeText({ text: info, size: infoF, color: SPACE.textDark, outline: null, anchorY: 'top' });
+    const ti = makeText({ text: infoText, size: infoF, color: SPACE.textDark, outline: null, anchorY: 'top' });
     ti.position.y = top - lines.length * F * 1.12 - amtF * 1.2 - infoF * 0.3;
     g.add(tn, ta, ti);
     g.name = `name ${f.key}`;

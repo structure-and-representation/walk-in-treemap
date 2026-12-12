@@ -111,6 +111,16 @@
       #legend { top: auto; bottom: 64px; left: 12px; right: 12px; max-width: none; font-size: 12px; }
       #legend .source { display: none; }
     }
+  
+    /* 入口の画面（初めての人への説明） */
+    #entry { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(8, 10, 14, .9); color: #f1f3f6; padding: 24px; }
+    #entry[hidden] { display: none; }
+    #entry .box { max-width: 30em; }
+    #entry h1 { font-size: clamp(26px, 5vw, 40px); font-weight: 800; line-height: 1.4; margin: 0 0 .9em; letter-spacing: .02em; }
+    #entry p { font-size: clamp(16px, 2.4vw, 20px); line-height: 1.9; margin: 0 0 .6em; color: #dfe3ea; }
+    #entry .note { font-size: 13px; color: #9aa3b0; margin-top: 1.4em; }
+    #entry button { margin-top: 1.6em; font: inherit; font-size: 20px; font-weight: 800; padding: .7em 2.2em; border-radius: 999px; border: 0; background: #f1f3f6; color: #10141b; cursor: pointer; }
+    #entry button:focus-visible { outline: 3px solid #7fb6ff; outline-offset: 3px; }
   </style>
   <script type="importmap">
   {
@@ -164,6 +174,15 @@
     <div class="body"></div>
     <div class="source"></div>
   </section>
+  <div id="entry" role="dialog" aria-modal="true" aria-labelledby="entry-title" hidden>
+    <div class="box">
+      <h1 id="entry-title">国の予算の中を、歩く。</h1>
+      <p>2026年度の国の予算は、122.3兆円。</p>
+      <p>これを1つの大きな箱にして、使いみちごとの部屋に分けました。金額が大きいほど、部屋も大きい。</p>
+      <button id="enter" type="button">中に入る</button>
+      <p class="note">令和8年度 一般会計歳出（当初予算）。出典：財務省</p>
+    </div>
+  </div>
   <div id="toast" hidden></div>
   <div id="tip" hidden></div>
   <div id="fade" aria-hidden="true"></div>
