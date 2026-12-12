@@ -7,6 +7,11 @@
 //   4. ハッチをたどって全部屋に行ける（孤立した部屋がない）
 //   5. 同じ壁のハッチ（縁を含む）が互いに重ならない、共有面の内側に収まる
 //   6. ハッチは両向きの組（a>b と b>a）になっている
+//   7. ハッチを置いた共有面（の内側）に 1.2m 角が入る
+//   8. 下限（minOku）以上の費目は、すべて自分の部屋を持つ（部屋の名前か、「〜ほか」の主）
+//   9. 予備費の部屋は内側にあり、6つの面すべてにハッチがある。縦横高さの比は cubeTol（1.15）以下
+// あわせて、部屋の形の指標（縦横高さの比の最悪値・中央値、比が3と2を超える部屋の数、いちばん短い辺）を出す。
+// --compare <layout3d.js のパス> で、別の版（改良前など）の指標と並べた表を出す（検査はこの版だけ）。
 // 失敗が1件でもあれば終了コード 1。
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +22,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 const args = process.argv.slice(2);
 const opt = {};
-for (let i = 0; i < args.length; i++) if (args[i] === '--minOku') opt.minOku = Number(args[++i]);
+let comparePath = null;
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--minOku') opt.minOku = Number(args[++i]);
+  if (args[i] === '--compare') comparePath = resolve(process.cwd(), args[++i]);
+}
 const asJson = args.includes('--json');
 
 const data = JSON.parse(readFileSync(resolve(root, 'docs/data/budget.json'), 'utf8'));
@@ -93,6 +102,56 @@ for (const r of L.rooms) {
 const ids = new Set(L.hatches.map((h) => `${h.fromIndex}>${h.toIndex}`));
 for (const h of L.hatches) ok(ids.has(`${h.toIndex}>${h.fromIndex}`), `逆向きのハッチがない: ${h.id}`);
 
+// 7. ハッチを置いた面の広さ
+const HATCH_FACE = 1.2;
+let minHatchFace = Infinity, minHole = Infinity;
+for (const h of L.hatches) {
+  const w = Math.min(h.faceHi[0] - h.faceLo[0], h.faceHi[1] - h.faceLo[1]);
+  minHatchFace = Math.min(minHatchFace, w); minHole = Math.min(minHole, h.hole);
+  ok(w >= HATCH_FACE - 1e-6, `ハッチの面が ${HATCH_FACE}m 角より狭い: ${h.id}（${w.toFixed(2)}m）`);
+}
+
+// 8〜9 と形の指標
+const M = metricsOf(L, data);
+// 部屋にできない薄さ（区分の部屋が3つ以下で、どう切っても太さ1m 前後の柱や板になる）のために入れた費目は、理由つきで報告だけ
+const explained = M.missing.filter((m) => L.warnings.some((w) => w.includes('部屋にできない薄さ') && w.includes(m.replace(/（.*$/, ''))));
+const unexplained = M.missing.filter((m) => !explained.includes(m));
+ok(!unexplained.length, `下限以上なのに部屋を持たない費目: ${unexplained.join(', ')}`);
+if (M.cube) {
+  ok(M.cube.exterior === 0, `予備費の部屋が外壁に接している（${M.cube.exterior}面）`);
+  ok(M.cube.facesWithHatch === 6, `予備費の部屋でハッチのある面が ${M.cube.facesWithHatch}`);
+  ok(M.cube.aspect <= (L.cfg.cubeTol ?? 1.15) + 1e-9, `予備費の部屋の縦横高さの比 ${M.cube.aspect.toFixed(2)}`);
+}
+
+/** 形の指標（古い版の出力にも使えるよう、部屋の一覧だけから計算する） */
+function metricsOf(L, data) {
+  const rooms = L.rooms;
+  const asp = rooms.map((r) => r.aspect).sort((a, b) => a - b);
+  const worst = rooms.reduce((a, r) => (r.aspect > a.aspect ? r : a), rooms[0]);
+  const missing = [];
+  for (const s of data.children) for (const k of s.children ?? []) {
+    if (k.value < L.cfg.minOku) continue;
+    if (!rooms.some((r) => r.sectionName === s.name && (r.name === k.name || r.absorbed === k.name))) missing.push(`${s.name}/${k.name}（${k.value}億円）`);
+  }
+  const E = L.edge, wmin = [-E / 2, 0, -E / 2], wmax = [E / 2, E, E / 2];
+  const c = rooms.find((r) => r.name === (L.cfg.cubeName ?? '予備費'));
+  let cube = null;
+  if (c) {
+    const faces = new Set(c.hatches.map((h) => `${h.axisIndex}${h.normal[h.axisIndex] > 0 ? '+' : '-'}`));
+    const ext = [0, 1, 2].reduce((n, k) => n + (c.box.min[k] <= wmin[k] + 1e-6) + (c.box.max[k] >= wmax[k] - 1e-6), 0);
+    const toSurface = Math.min(...[0, 1, 2].flatMap((k) => [c.box.min[k] - wmin[k], wmax[k] - c.box.max[k]]));
+    cube = { size: c.size, aspect: c.aspect, hatches: c.hatches.length, facesWithHatch: faces.size, exterior: ext, toSurface,
+      center: c.center, neighbors: [...new Set(c.hatches.map((h) => h.to))].length };
+  }
+  return {
+    rooms: rooms.length, worst: worst.aspect, worstRoom: worst.id, worstSize: worst.size,
+    over3: rooms.filter((r) => r.aspect > 3).length, over2: rooms.filter((r) => r.aspect > 2).length,
+    median: asp[Math.floor(asp.length / 2)], minEdge: Math.min(...rooms.map((r) => Math.min(...r.size))),
+    hatchPairs: L.hatches.length / 2, hatchesPerRoom: [Math.min(...rooms.map((r) => r.hatches.length)), Math.max(...rooms.map((r) => r.hatches.length))],
+    missing, cube, worst5: [...rooms].sort((a, b) => b.aspect - a.aspect).slice(0, 5).map((r) => `${r.id} ${r.aspect.toFixed(2)}（${r.size.map((v) => v.toFixed(1)).join('×')}m）`),
+  };
+}
+
 const small = L.rooms.filter((r) => r.value < L.cfg.minOku).map((r) => `${r.id} ${r.value}`);
 const minEdge = Math.min(...L.rooms.map((r) => Math.min(...r.size)));
 const yobi = L.rooms.find((r) => r.name === '予備費');
@@ -104,6 +163,7 @@ const result = {
   hatchesPerRoom: { min: Math.min(...L.rooms.map((r) => r.hatches.length)), max: Math.max(...L.rooms.map((r) => r.hatches.length)) },
   yobihi: yobi && yobi.size.map((v) => +v.toFixed(2)),
   roomsBelowMin: small, warnings: L.warnings, fails,
+  minHatchFace: +minHatchFace.toFixed(2), minHole: +minHole.toFixed(2), metrics: M,
 };
 if (asJson) console.log(JSON.stringify(result, null, 2));
 else {
@@ -111,8 +171,39 @@ else {
   console.log(`体積の合計 ${sumVol.toFixed(3)}㎥（総額 ${data.total}億円 × 0.1 = ${(data.total * 0.1).toFixed(3)}）、係数 ${L.m3PerOku.toFixed(7)}㎥/億円（内訳の合計 ${L.totalOku}億円）`);
   console.log(`体積の比例の最大相対誤差 ${maxRel.toExponential(2)}、部屋の重なり ${overlaps}、ハッチの重なり ${hatchOverlaps}、孤立 ${isolated.length}`);
   console.log(`いちばん短い辺 ${result.minEdge}m、最大の縦横比 ${result.maxAspect}、1部屋のハッチ ${result.hatchesPerRoom.min}〜${result.hatchesPerRoom.max}、予備費 ${result.yobihi?.join('×')}m`);
+  console.log(`ハッチを置いた面のいちばん狭い辺 ${minHatchFace.toFixed(2)}m（${HATCH_FACE}m 以上）、いちばん小さい穴 ${minHole.toFixed(2)}m`);
+  console.log(`形：縦横高さの比の最悪値 ${M.worst.toFixed(2)}（${M.worstRoom}）、中央値 ${M.median.toFixed(2)}、比が3を超える部屋 ${M.over3}、2を超える部屋 ${M.over2}`);
+  console.log(`下限以上で部屋を持たない費目 ${M.missing.length}${M.missing.length ? '：' + M.missing.join(', ') : ''}${explained.length ? `（うち ${explained.length} は部屋にできない薄さのため、注を参照）` : ''}`);
+  if (M.cube) console.log(`予備費：${M.cube.size.map((v) => v.toFixed(2)).join('×')}m（比 ${M.cube.aspect.toFixed(2)}）、外壁に接する面 ${M.cube.exterior}、ハッチのある面 ${M.cube.facesWithHatch}/6、ハッチ ${M.cube.hatches}、外壁までの最短 ${M.cube.toSurface.toFixed(1)}m`);
+  console.log('比の大きい部屋：\n    ' + M.worst5.join('\n    '));
   for (const w of L.warnings) console.log('  注: ' + w);
   if (small.length) console.log('  下限未満の部屋（まとめた結果）: ' + small.join(', '));
   console.log(fails.length ? `失敗 ${fails.length}:\n  ` + fails.slice(0, 30).join('\n  ') : 'すべて通過');
+}
+if (comparePath) {
+  const old = await import(comparePath);
+  const LO = old.buildRooms(data, opt);
+  const O = metricsOf(LO, data);
+  const f = (v, d = 2) => (typeof v === 'number' ? v.toFixed(d) : v);
+  const rowsT = [
+    ['部屋の数', O.rooms, M.rooms],
+    ['下限以上で部屋を持たない費目', `${O.missing.length}（${O.missing.join('、') || 'なし'}）`, `${M.missing.length}（${M.missing.join('、') || 'なし'}）`],
+    ['縦横高さの比の最悪値', `${f(O.worst)}（${O.worstRoom}）`, `${f(M.worst)}（${M.worstRoom}）`],
+    ['同（板にしかならない 地方特例交付金 を除く）', f(Math.max(...LO.rooms.filter((r) => r.name !== '地方特例交付金').map((r) => r.aspect))), f(Math.max(...L.rooms.filter((r) => r.name !== '地方特例交付金').map((r) => r.aspect)))],
+    ['比が3を超える部屋', O.over3, M.over3],
+    ['比が2を超える部屋', O.over2, M.over2],
+    ['比の中央値', f(O.median), f(M.median)],
+    ['いちばん短い辺（m）', f(O.minEdge), f(M.minEdge)],
+    ['予備費の寸法（m）', O.cube?.size.map((v) => v.toFixed(1)).join('×'), M.cube?.size.map((v) => v.toFixed(1)).join('×')],
+    ['予備費の外壁に接する面', O.cube?.exterior, M.cube?.exterior],
+    ['予備費のハッチ（ある面／数）', `${O.cube?.facesWithHatch}面／${O.cube?.hatches}`, `${M.cube?.facesWithHatch}面／${M.cube?.hatches}`],
+    ['予備費の外壁までの最短（m）', f(O.cube?.toSurface, 1), f(M.cube?.toSurface, 1)],
+    ['ハッチの組', O.hatchPairs, M.hatchPairs],
+    ['ハッチを置いた面のいちばん狭い辺（m）', f(Math.min(...LO.hatches.map((h) => Math.min(h.faceHi[0] - h.faceLo[0], h.faceHi[1] - h.faceLo[1])))), f(minHatchFace)],
+    ['高さ25m を超える部屋', LO.rooms.filter((r) => r.size[1] > 25).length, L.rooms.filter((r) => r.size[1] > 25).length],
+    ['1部屋のハッチ', O.hatchesPerRoom.join('〜'), M.hatchesPerRoom.join('〜')],
+  ];
+  console.log('\n| 指標 | 改良前 | 改良後 |\n|---|---|---|');
+  for (const r of rowsT) console.log(`| ${r[0]} | ${r[1]} | ${r[2]} |`);
 }
 process.exit(fails.length ? 1 : 0);
