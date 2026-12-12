@@ -162,7 +162,11 @@ async function main() {
       const r = ensure(id);
       if (!r.dressed) { dressRoom(r, L, dirOf(S.yaw, 0), false); r.group.updateMatrixWorld(true); applyRoomLight(r, null); }
     }
-    for (const [id, r] of R3) r.group.visible = vis.has(id);
+    for (const [id, r] of R3) {
+      r.group.visible = vis.has(id);
+      // 行き先が描かれていない開口には、行き先の色のふたを出す（真っ黒に抜けないように）
+      if (r.group.visible && r.hatchObjs) for (const o of r.hatchObjs.values()) if (o.plug) o.plug.visible = !vis.has(o.h.to);
+    }
     S.visibleNow = vis;
   }
 

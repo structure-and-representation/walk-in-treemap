@@ -492,6 +492,17 @@ export function createRoom3D(L, colors, material, room) {
       // ハッチの4隅（隣の部屋がハッチから見えるかの判定に使う）
       const r = h.hole / 2;
       obj.corners = [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, b]) => toWorld(f, [uv[0] + a, uv[1] + b], 0));
+      // 開口の奥のふた：行き先の部屋が描かれていないとき（隣の部屋のさらに隣）に、開口が真っ黒に抜けないよう、
+      // 行き先の部屋の色（暗め）の面を壁の厚みの奥に置く。行き先が描かれている間は隠す（main.js の cull）
+      {
+        const off = 0.3, pts = obj.corners.map((c) => c.map((v, k) => v + (h.normal[k] || 0) * off));
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute([...pts[0], ...pts[1], ...pts[2], ...pts[0], ...pts[2], ...pts[3]], 3));
+        obj.plug = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(destHex).multiplyScalar(0.42), side: THREE.DoubleSide }));
+        obj.plug.name = 'hatch-plug';
+        obj.plug.visible = false;
+        obj.group.add(obj.plug);
+      }
       group.add(obj.group);
       hatchObjs.set(h.id, obj);
     });
