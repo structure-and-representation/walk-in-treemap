@@ -1,11 +1,11 @@
-// レイアウト（docs/js/layoutWalk.js → model.js）の戸口の確認。spike/example.mjs の「全区間の戸口」の表に相当し、
+// レイアウト（docs/flat/js/layoutWalk.js → model.js）の戸口の確認。spike/example.mjs の「全区間の戸口」の表に相当し、
 // 加えて、戸口の中心と壁（くぼみの縁を含む）の距離が下限（0.4m）以上かを調べる。
 // 使い方：node tools/check_layout.mjs   （失敗があれば終了コード 1）
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { buildSceneModel } from '../docs/js/model.js';
-import { buildWalls, wallDistance } from '../docs/js/camera/railPath.js';
+import { buildSceneModel } from '../docs/flat/js/model.js';
+import { buildWalls, wallDistance } from '../docs/flat/js/camera/railPath.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const data = JSON.parse(readFileSync(resolve(root, 'docs/data/budget.json'), 'utf8'));

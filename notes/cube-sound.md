@@ -1,11 +1,13 @@
-# 音（docs/cube/ の音）：設計・組み込み方・確認結果
+# 音（立方体の版の音）：設計・組み込み方・確認結果
+
+> 2026-12-12 追記：立方体の版は `docs/` のトップへ移った（もとの `docs/cube/`）。音は本編に組み込み済み（`docs/js/main.js`、ボタン `#sound`）。組み込みの内容と確認結果は `notes/cube-prototype.md` §8。
 
 作者の決定「音を入れる。静かなアンビエント系」を受けて、音を独立したモジュールとして作った。設計のもとは `notes/cube-staging.md` の §1.4・§1.6・P2-2。
 
 | ファイル | 中身 |
 |---|---|
-| `docs/cube/js/sound.js` | 音の本体。Web Audio API だけを使う ES モジュール（音声ファイルなし、外部ライブラリなし、すべてその場で合成）。本編の内部（部屋の一覧・位置）には依存しない |
-| `docs/cube/dev/sound.html` | 本編なしで音だけを試す確認ページ（体積のスライダー、区分、例の部屋、動きの音のボタン、いま鳴っている音の構成の文字表示） |
+| `docs/js/sound.js` | 音の本体。Web Audio API だけを使う ES モジュール（音声ファイルなし、外部ライブラリなし、すべてその場で合成）。本編の内部（部屋の一覧・位置）には依存しない |
+| `docs/dev/sound.html` | 本編なしで音だけを試す確認ページ（体積のスライダー、区分、例の部屋、動きの音のボタン、いま鳴っている音の構成の文字表示） |
 | `tools/cube/check_sound.py` | 確認（ページの操作と、OfflineAudioContext で書き出した音の数値の検査、図と WAV の書き出し） |
 | `notes/screens/cube-sound-*.png`、`cube-sound-checks.json` | 確認の図と数値 |
 | `notes/audio/cube-sound-{large,small,transition}.wav` | 作者が聴いて判断するための書き出し（各15秒、48kHz、16bit、ステレオ。本編の既定の音量 70% のまま。音量をそろえる正規化はしていない） |
@@ -90,7 +92,7 @@
 
 ### 2.1 読み込みと音のボタン
 
-`docs/cube/index.html` に、右上のボタン群（「外へ出る」の近く）として次のボタンを置く。`data-sound-toggle` は「前回オン」の再開処理がボタン自身の操作を二重に数えないための印。文字の部分は `.sound-label` にしておくと、`sound.js` が「音を出す／音を止める」に書き換え、`aria-pressed` も更新する。
+`docs/index.html` に、右上のボタン群（「外へ出る」の近く）として次のボタンを置く。`data-sound-toggle` は「前回オン」の再開処理がボタン自身の操作を二重に数えないための印。文字の部分は `.sound-label` にしておくと、`sound.js` が「音を出す／音を止める」に書き換え、`aria-pressed` も更新する。
 
 ```html
 <button id="sound" class="panel" type="button" data-sound-toggle aria-pressed="false" title="音を出す">

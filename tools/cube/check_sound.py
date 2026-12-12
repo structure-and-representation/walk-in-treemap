@@ -1,11 +1,11 @@
-"""音（docs/cube/js/sound.js）の確認。耳では聴けない環境で、動作と数値を確かめる。
+"""音（docs/js/sound.js）の確認。耳では聴けない環境で、動作と数値を確かめる。
 
 使い方（リポジトリ直下で）:
     python3 tools/cube/check_sound.py            # docs/ を自分で配信して確認する
     python3 tools/cube/check_sound.py --base http://localhost:8777/
 
 調べること:
-  1. 確認ページ docs/cube/dev/sound.html を Chromium で開き、コンソールのエラーがないこと。
+  1. 確認ページ docs/dev/sound.html を Chromium で開き、コンソールのエラーがないこと。
      音は既定でオフ → ボタンのクリックで開始（AudioContext が running）→ 部屋の切り替え・各ボタン・音量・
      オフ／オン・ページが裏に回ったときの一時停止と再開が、例外なく動くこと。
   2. OfflineAudioContext で書き出し（renderOffline）、数値で確かめる：
@@ -228,7 +228,7 @@ def page_checks(pg, base, logs, results):
         results.append({"check": name, "ok": bool(cond), "detail": detail})
         ok &= bool(cond)
 
-    pg.goto(base + "cube/dev/sound.html")
+    pg.goto(base + "dev/sound.html")
     pg.wait_for_function("window.__sound !== undefined")
     check("既定はオフ", pg.evaluate("!window.__sound.isOn() && window.__sound._engine() === null"))
     check("オフの間は AudioContext を作らない", pg.evaluate("window.__sound._engine() === null"))

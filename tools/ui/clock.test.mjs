@@ -1,7 +1,7 @@
 // clock.js の単体試験（Node。DOMなし）。時刻とrAFを差し替えて決定的に動かす。
 // 実行: node tools/ui/clock.test.mjs
 import assert from 'node:assert/strict';
-import { createClock } from '../../docs/js/ui/clock.js';
+import { createClock } from '../../docs/flat/js/ui/clock.js';
 
 function rig(duration, opts = {}) {
   let ms = 1000;

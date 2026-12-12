@@ -131,7 +131,7 @@
     "caption": "天井のハッチへ浮かび上がっていく途中",
     "room": "予備費",
     "mode": "inside",
-    "yaw": 0.0,
+    "yaw": -0.0,
     "pitch": 67.3,
     "pos": [
       -0.07,
@@ -212,11 +212,25 @@
   {
     "name": "09-largest",
     "file": "cube-09-largest.png",
-    "caption": "いちばん大きい部屋（地方交付税交付金）に床から立つ",
+    "caption": "いちばん大きい部屋（地方交付税交付金）に入口から立つ",
     "room": "地方交付税交付金等/地方交付税交付金",
     "mode": "inside",
     "yaw": -0.0,
     "pitch": 0,
+    "pos": [
+      -0.97,
+      1.8,
+      18.82
+    ]
+  },
+  {
+    "name": "02-largest-up",
+    "file": "cube-02-largest-up.png",
+    "caption": "いちばん大きい部屋で見上げる（天井の光と上ほど明るい壁）",
+    "room": "地方交付税交付金等/地方交付税交付金",
+    "mode": "inside",
+    "yaw": -0.0,
+    "pitch": 42,
     "pos": [
       -0.97,
       1.8,
@@ -268,29 +282,29 @@
   {
     "name": "11-small",
     "file": "cube-11-small.png",
-    "caption": "いちばん狭い部屋（地方特例交付金、幅1.9×奥行21.1×高さ19.9m）",
-    "room": "地方交付税交付金等/地方特例交付金",
+    "caption": "いちばん小さい部屋（その他（3費目）、幅5.3×奥行2.6×高さ2.3m）",
+    "room": "その他の事項経費/その他（3費目）",
     "mode": "inside",
-    "yaw": -0.0,
+    "yaw": -90,
     "pitch": 0,
     "pos": [
-      23.85,
-      1.8,
-      18.82
+      15.82,
+      45.1,
+      19.79
     ]
   },
   {
     "name": "11b-small-side",
     "file": "cube-11b-small-side.png",
     "caption": "狭い部屋で横を向く",
-    "room": "地方交付税交付金等/地方特例交付金",
+    "room": "その他の事項経費/その他（3費目）",
     "mode": "inside",
-    "yaw": 90,
+    "yaw": 0,
     "pitch": 0,
     "pos": [
-      23.85,
-      1.8,
-      18.82
+      15.82,
+      45.1,
+      19.79
     ]
   },
   {
@@ -310,7 +324,7 @@
   {
     "name": "13-merged-list",
     "file": "cube-13-merged-list.png",
-    "caption": "まとめた部屋の一覧",
+    "caption": "まとめた部屋の一覧（壁）",
     "room": "食料安定供給関係費/その他（27費目）",
     "mode": "inside",
     "yaw": 0,
@@ -319,6 +333,104 @@
       12.96,
       21.74,
       12.78
+    ]
+  },
+  {
+    "name": "13b-items-panel",
+    "file": "cube-13b-items-panel.png",
+    "caption": "まとめた部屋の内訳の札（「内訳を見る」。1億円未満の費目は「1億円未満」）",
+    "room": "食料安定供給関係費/その他（27費目）",
+    "mode": "inside",
+    "yaw": 0,
+    "pitch": 0,
+    "pos": [
+      12.96,
+      21.74,
+      12.78
+    ]
+  },
+  {
+    "name": "11c-plate",
+    "file": "cube-11c-plate.png",
+    "caption": "板のように薄い部屋（地方特例交付金、幅1.9×奥行21.1×高さ19.9m）",
+    "room": "地方交付税交付金等/地方特例交付金",
+    "mode": "inside",
+    "yaw": -0.0,
+    "pitch": 0,
+    "pos": [
+      23.85,
+      1.8,
+      18.82
+    ]
+  },
+  {
+    "name": "24-unit-large",
+    "file": "cube-24-unit-large.png",
+    "caption": "1兆円の立方体の枠（地方交付税交付金：「この部屋に 約20.1個」）",
+    "room": "地方交付税交付金等/地方交付税交付金",
+    "mode": "inside",
+    "yaw": 112.2,
+    "pitch": -8,
+    "pos": [
+      19.31,
+      1.8,
+      5.16
+    ]
+  },
+  {
+    "name": "24b-unit-yobi",
+    "file": "cube-24b-unit-yobi.png",
+    "caption": "1兆円の立方体の枠（予備費：部屋とほぼ重なる）",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": 137.1,
+    "pitch": -4,
+    "pos": [
+      4.12,
+      21.74,
+      4.37
+    ]
+  },
+  {
+    "name": "24c-unit-smaller",
+    "file": "cube-24c-unit-smaller.png",
+    "caption": "1兆円より小さい部屋の枠（国内食料供給対策費等：「この部屋は その約0.7個分」。部屋の中に見える部分だけ）",
+    "room": "食料安定供給関係費/国内食料供給対策費等",
+    "mode": "inside",
+    "yaw": 30.3,
+    "pitch": -8,
+    "pos": [
+      10.59,
+      21.74,
+      13.4
+    ]
+  },
+  {
+    "name": "22-hatch-glow",
+    "file": "cube-22-hatch-glow.png",
+    "caption": "ハッチの漏れ光（行き先の部屋の色が床と壁に落ちる）",
+    "room": "地方交付税交付金等/地方交付税交付金",
+    "mode": "inside",
+    "yaw": -79.1,
+    "pitch": -7.7,
+    "pos": [
+      -0.97,
+      1.8,
+      18.82
+    ]
+  },
+  {
+    "name": "23-dark-text",
+    "file": "cube-23-dark-text.png",
+    "caption": "暗い面の文字（明るい文字に切り替え。この部屋の文字と面の明るさの差は最小 7.1:1）",
+    "room": "地方交付税交付金等/地方交付税交付金",
+    "mode": "inside",
+    "yaw": -0.0,
+    "pitch": 22,
+    "pos": [
+      -0.97,
+      1.8,
+      18.82
     ]
   },
   {
@@ -353,42 +465,42 @@
     "name": "15-outside",
     "file": "cube-15-outside.png",
     "caption": "外へ出る：全体像（訪れた部屋は濃く、道筋は線）",
-    "room": "公共事業関係費/社会資本総合整備事業費",
+    "room": "公共事業関係費/住宅都市環境整備事業費",
     "mode": "outside",
-    "yaw": 2.7,
-    "pitch": -1.0,
+    "yaw": 90.0,
+    "pitch": 2.2,
     "pos": [
-      -16.75,
-      38.4,
-      11.67
+      -7.25,
+      44.46,
+      8.89
     ]
   },
   {
     "name": "16-outside-rotated",
     "file": "cube-16-outside-rotated.png",
     "caption": "全体像を回したところ",
-    "room": "公共事業関係費/社会資本総合整備事業費",
+    "room": "公共事業関係費/住宅都市環境整備事業費",
     "mode": "outside",
-    "yaw": 2.7,
-    "pitch": -1.0,
+    "yaw": 90.0,
+    "pitch": 2.2,
     "pos": [
-      -16.75,
-      38.4,
-      11.67
+      -7.25,
+      44.46,
+      8.89
     ]
   },
   {
     "name": "17-back-inside",
     "file": "cube-17-back-inside.png",
     "caption": "中へ戻る（もとの部屋・向き）",
-    "room": "公共事業関係費/社会資本総合整備事業費",
+    "room": "公共事業関係費/住宅都市環境整備事業費",
     "mode": "inside",
-    "yaw": 2.7,
-    "pitch": -1.0,
+    "yaw": 90.0,
+    "pitch": 2.2,
     "pos": [
-      -16.75,
-      38.4,
-      11.67
+      -7.25,
+      44.46,
+      8.89
     ]
   },
   {
@@ -416,6 +528,20 @@
     "name": "m2-select",
     "file": "cube-m2-select.png",
     "caption": "スマホ縦：ハッチを選んだところ",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": -28.2,
+    "pitch": -4.9,
+    "pos": [
+      -0.07,
+      21.74,
+      11.07
+    ]
+  },
+  {
+    "name": "m8-touch-select",
+    "file": "cube-m8-touch-select.png",
+    "caption": "スマホ縦：ハッチを1回タップ（行き先と「ここへ進む」）",
     "room": "予備費",
     "mode": "inside",
     "yaw": -28.2,
@@ -471,29 +597,29 @@
   {
     "name": "m6-small",
     "file": "cube-m6-small.png",
-    "caption": "スマホ縦：いちばん狭い部屋",
-    "room": "地方交付税交付金等/地方特例交付金",
+    "caption": "スマホ縦：いちばん小さい部屋",
+    "room": "その他の事項経費/その他（3費目）",
     "mode": "inside",
-    "yaw": -0.0,
+    "yaw": -90,
     "pitch": 0,
     "pos": [
-      23.85,
-      1.8,
-      18.82
+      15.82,
+      45.1,
+      19.79
     ]
   },
   {
     "name": "m7-outside",
     "file": "cube-m7-outside.png",
     "caption": "スマホ縦：外から見た全体像",
-    "room": "地方交付税交付金等/地方特例交付金",
+    "room": "その他の事項経費/その他（3費目）",
     "mode": "outside",
-    "yaw": -0.0,
+    "yaw": -90,
     "pitch": 0,
     "pos": [
-      23.85,
-      1.8,
-      18.82
+      15.82,
+      45.1,
+      19.79
     ]
   }
 ]

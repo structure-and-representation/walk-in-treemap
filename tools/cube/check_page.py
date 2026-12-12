@@ -1,9 +1,9 @@
-"""cube（docs/cube/）のプログラムでの確認。
+"""立方体の版（docs/）のプログラムでの確認。
 
 使い方（リポジトリ直下で）:
     python3 -m http.server 8777 --directory docs &     # 別の端末で
     python3 tools/cube/check_page.py                   # → notes/screens/cube-checks.json、失敗があれば終了コード 1
-    python3 tools/cube/check_page.py --base http://localhost:8777/cube/
+    python3 tools/cube/check_page.py --base http://localhost:8777/
 
 調べること:
   1. 3Dツリーマップの検査（node tools/cube/check_layout.mjs）：体積の合計＝総額、体積∝金額、重なりなし、孤立なし、ハッチの重なりなし
@@ -34,11 +34,16 @@ IGNORE = ("GPU stall", "GL Driver Message")
 MAX_TURN = 6.0   # 1フレーム（1/60秒）あたりの視線・画面の上の向きの変化の上限（度）。360°/秒
 
 
-def open_page(browser, url, logs, vp=(1280, 720)):
-    pg = browser.new_page(viewport={"width": vp[0], "height": vp[1]})
+def open_page(browser, url, logs, vp=(1280, 720), **ctx):
+    if ctx:
+        pg = browser.new_context(viewport={"width": vp[0], "height": vp[1]}, **ctx).new_page()
+    else:
+        pg = browser.new_page(viewport={"width": vp[0], "height": vp[1]})
     pg.on("console", lambda m: logs.append((m.type, m.text)) if m.type in ("error", "warning") and not any(s in m.text for s in IGNORE) else None)
     pg.on("pageerror", lambda e: logs.append(("pageerror", str(e))))
     pg.on("requestfailed", lambda r: logs.append(("requestfailed", r.url)))
+    # 外部への通信がないこと（同じ配信元以外へのリクエストを記録する）
+    pg.on("request", lambda r: logs.append(("external", r.url)) if not r.url.startswith(("http://localhost", "http://127.0.0.1", "data:", "blob:")) else None)
     pg.goto(url)
     pg.wait_for_selector("body[data-ready='1'], body[data-error='1']", state="attached", timeout=180000)
     if pg.evaluate("() => document.body.dataset.error === '1'"):
@@ -124,6 +129,203 @@ def tour(pg, fails):
     return stats
 
 
+def format_yen(oku):
+    """docs/js/format.js の formatYen と同じ書式（照合用に別に書く）"""
+    v = abs(oku)
+    if round(v) >= 10000:
+        return f"{v / 10000:.1f}兆円"
+    return f"{round(v):,}億円"
+
+
+def format_amount(oku):
+    return "1億円未満" if oku < 0.5 else format_yen(oku)
+
+
+def amounts_check(pg, fails):
+    """全部屋を訪れ、画面に出る金額（HUD）と内訳（札）を budget.json の全項目と照らし合わせる。漏れ・重複がないか"""
+    data = json.loads((ROOT / "docs/data/budget.json").read_text())
+    leaves = []
+    def walk(n, sec):
+        if n.get("children"):
+            for c in n["children"]:
+                walk(c, sec)
+        else:
+            leaves.append((sec, n["name"], n["value"]))
+    for sec in data["children"]:
+        walk(sec, sec["name"])
+    rooms = pg.evaluate("() => __cube.rooms().map(r => ({ id: r.id, name: r.name, value: r.value, section: r.section, items: r.items }))")
+    shown = {}   # (区分, 名前) → 表示された金額の文字列
+    issues = []
+    unit_missing = []
+    contrasts, glows = [], []
+    for r in rooms:
+        d = pg.evaluate("async (id) => { await __cube.goto(id); return await __cube.displayed(); }", r["id"])
+        u = pg.evaluate("() => __cube.unitInfo()")
+        li = pg.evaluate("() => ({ light: __cube.lightInfo(), glow: __cube.glowInfo() })")
+        contrasts.append((li["light"]["minContrast"], r["id"], li["light"]["worst"]))
+        if li["glow"]["min"] is not None:
+            glows.append((li["glow"]["min"], r["id"]))
+        if not u["label"]:
+            unit_missing.append(r["id"])
+        if d["name"] != r["name"] or d["amount"] != format_yen(r["value"]):
+            issues.append(f"HUD が部屋と合わない: {r['id']} {d['name']} {d['amount']} / {format_yen(r['value'])}")
+        if r["items"]:
+            if not d["items"]:
+                issues.append(f"内訳が表示されない: {r['id']}")
+                continue
+            for it in d["items"]:
+                shown.setdefault((r["section"], it["name"]), []).append(it["amount"])
+            if "小さな費目" in (d["heading"] or ""):
+                issues.append(f"見出しに「小さな費目」: {r['id']} {d['heading']}")
+            if any(it["amount"] == "0億円" for it in d["items"]):
+                issues.append(f"「0億円」と表示される: {r['id']}")
+            # 壁の一覧（あれば）にも「0億円」が出ないこと
+            wall = "\n".join(t["text"] for t in d["texts3d"] if t["kind"] == "list")
+            if any(line.endswith("　0億円") for line in wall.split("\n")):
+                issues.append(f"壁の一覧に「0億円」: {r['id']}")
+        else:
+            shown.setdefault((r["section"], r["name"]), []).append(d["amount"])
+    missing, dup, wrong = [], [], []
+    for sec, name, value in leaves:
+        key = (sec, name)
+        got = shown.get(key)
+        if not got:
+            missing.append(key)
+        elif len(got) > 1:
+            dup.append(key)
+        elif got[0] != format_amount(value):
+            wrong.append((key, got[0], format_amount(value)))
+    extra = [k for k in shown if k not in {(a, b) for a, b, _ in leaves}]
+    for x in missing: issues.append(f"画面に出ない費目: {x}")
+    for x in dup: issues.append(f"2回出る費目: {x}")
+    for x in wrong: issues.append(f"金額が合わない: {x}")
+    for x in extra: issues.append(f"budget.json にない表示: {x}")
+    for x in unit_missing: issues.append(f"1兆円の枠の文字がない部屋: {x}")
+    cmin = min(contrasts)
+    if cmin[0] < 4.0: issues.append(f"文字と面の明るさの差が 4.0:1 未満: {cmin}")
+    gmin = min(glows) if glows else (None, None)
+    if gmin[0] is not None and gmin[0] < 1.4: issues.append(f"ハッチの漏れ光が目立たない（床の明るさの比 {gmin[0]:.2f}）: {gmin[1]}")
+    fails += issues
+    return {"minContrast": round(cmin[0], 2), "minContrastAt": cmin[1:], "contrastBelow4_5": [(round(c[0], 2), c[1], c[2]) for c in contrasts if c[0] < 4.5], "glowMinRatio": round(gmin[0], 2) if gmin[0] else None, "glowMinAt": gmin[1], "leaves": len(leaves), "shown": sum(len(v) for v in shown.values()), "missing": len(missing), "dup": len(dup), "wrong": len(wrong), "extra": len(extra), "unitLabelMissing": unit_missing}
+
+
+def tour_perf(pg):
+    """全部屋めぐりの後の、文字・部屋・GPU の数と、全部屋の4方向の描画呼び出し"""
+    after = pg.evaluate("() => __cube.perf()")
+    rooms = pg.evaluate("() => __cube.rooms().map(r => r.id)")
+    worst = {"drawCalls": 0}
+    calls = []
+    for rid in rooms:
+        for yaw in (0, 90, 180, 270):
+            st = pg.evaluate("async (a) => { await __cube.goto(a.r); await __cube.look(a.y, 0); return __cube.perf(); }", {"r": rid, "y": yaw})
+            calls.append(st["drawCalls"])
+            if st["drawCalls"] > worst["drawCalls"]:
+                worst = {**st, "room": rid, "yaw": yaw}
+    return {"afterTour": after, "drawCallsMean": round(sum(calls) / len(calls), 1), "drawCallsMax": worst}
+
+
+def outside_labels_check(pg, fails):
+    """外から見たとき、予備費の名前と区分名が重ならないか（いくつかの向きで）"""
+    pg.evaluate("async () => { await __cube.exit(); }")
+    out = []
+    for th, ph in ((0, 24), (45, 24), (135, 30), (225, 28), (315, 20), (90, 60)):
+        rects = pg.evaluate("async (a) => { await __cube.orbit(a[0], a[1]); return __cube.outsideLabels(); }", [th, ph])
+        yobi = next((r for r in rects if r["name"] == "予備費"), None)
+        hits = []
+        for i, a in enumerate(rects):
+            for b in rects[i + 1:]:
+                if a["x0"] < b["x1"] and b["x0"] < a["x1"] and a["y0"] < b["y1"] and b["y0"] < a["y1"]:
+                    hits.append((a["name"], b["name"]))
+        out.append({"theta": th, "phi": ph, "labels": len(rects), "yobi": bool(yobi), "overlaps": hits})
+        if not yobi:
+            fails.append(f"外から見たとき予備費の名前が出ない: {th},{ph}")
+        if hits:
+            fails.append(f"外から見たとき文字が重なる: {th},{ph} {hits}")
+    pg.evaluate("async () => { await __cube.enter(); }")
+    return out
+
+
+def touch_check(browser, base, logs, fails):
+    """スマホ（390×844、タッチ）：ハッチを1回タップで行き先、もう1回で移動。「ここへ進む」でも移動。手引きは指の操作"""
+    pg = open_page(browser, base, logs, vp=(390, 844), has_touch=True, is_mobile=True, device_scale_factor=2)
+    res = {}
+    res["hint"] = pg.evaluate("() => [...document.querySelectorAll('#hint .ops span')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.textContent).join('')")
+    if "タップ" not in res["hint"]:
+        fails.append(f"スマホの手引きが指の操作でない: {res['hint']!r}")
+    for k, how in enumerate(("tap2", "button")):
+        st0 = pg.evaluate("() => __cube.state()")
+        hs = pg.evaluate("() => __cube.hatches().filter(h => h.screen.onScreen && document.elementFromPoint(h.screen.x, h.screen.y)?.tagName === 'CANVAS')")
+        if not hs:
+            pg.evaluate("async () => { const h = __cube.hatches()[0]; await __cube.lookAtHatch(h.id); }")
+            hs = pg.evaluate("() => __cube.hatches().filter(h => h.screen.onScreen && document.elementFromPoint(h.screen.x, h.screen.y)?.tagName === 'CANVAS')")
+        h = hs[0]
+        x, y = h["screen"]["x"], h["screen"]["y"]
+        pg.touchscreen.tap(x, y)
+        pg.wait_for_timeout(400)
+        s1 = pg.evaluate("() => __cube.state()")
+        r = {"how": how, "hatch": h["id"], "afterFirstTap": {"mode": s1["mode"], "selected": s1["selected"], "tip": s1["tip"]}}
+        if s1["mode"] != "inside" or s1["selected"] != h["id"] or not s1["tip"] or "ここへ進む" not in s1["tip"] or h["toName"] not in s1["tip"]:
+            fails.append(f"タッチ：1回目のタップで行き先が出ない／移動してしまう: {r}")
+        if how == "tap2":
+            pg.touchscreen.tap(x, y)
+        else:
+            b = pg.evaluate("() => { const r = document.querySelector('#tip .go-btn').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }")
+            pg.touchscreen.tap(b[0], b[1])
+        try:
+            pg.wait_for_function("(r) => __cube.state().mode === 'inside' && __cube.state().roomId !== r", arg=st0["roomId"], timeout=20000)
+            s2 = pg.evaluate("() => __cube.state()")
+            r["arrived"] = s2["roomId"]
+            if s2["roomId"] != h["to"]:
+                fails.append(f"タッチ：別の部屋に着いた {r}")
+        except Exception:
+            fails.append(f"タッチ：2回目のタップ（{how}）で移動しない {r}")
+        res[how] = r
+    # 床のタップで歩く
+    pg.evaluate("async () => { await __cube.look(__cube.state().yaw, -40); }")
+    w0 = pg.evaluate("() => __cube.state().walks")
+    for _ in range(30):
+        import random as _r
+        x, y = _r.uniform(40, 350), _r.uniform(560, 800)
+        pk = pg.evaluate("(a) => __cube.pickAt(a[0], a[1])", [x, y])
+        if pk["floor"] and not pk["hatch"] and pk["element"] == "CANVAS":
+            pg.touchscreen.tap(x, y)
+            try:
+                pg.wait_for_function("(w) => __cube.state().walks > w && __cube.state().anim === null", arg=w0, timeout=15000)
+                res["floorTap"] = True
+            except Exception:
+                fails.append("タッチ：床のタップで歩かない")
+            break
+    pg.close()
+    return res
+
+
+def reduced_check(browser, base, logs, fails):
+    """動きを減らす設定：移動は短い暗転（道筋のアニメーションなし）"""
+    pg = open_page(browser, base + "?reduced=1", logs)
+    st0 = pg.evaluate("() => __cube.state()")
+    hs = pg.evaluate("() => __cube.hatches().filter(h => h.screen.onScreen && document.elementFromPoint(h.screen.x, h.screen.y)?.tagName === 'CANVAS')")
+    h = hs[0]
+    t0 = time.time()
+    pg.mouse.click(h["screen"]["x"], h["screen"]["y"])
+    fades = []
+    for _ in range(30):
+        fades.append(pg.evaluate("() => __cube.state().fade"))
+        if pg.evaluate("(r) => __cube.state().mode === 'inside' && __cube.state().roomId !== r && __cube.state().anim === null", st0["roomId"]):
+            break
+        pg.wait_for_timeout(60)
+    dt = time.time() - t0
+    s = pg.evaluate("() => __cube.state()")
+    res = {"reduced": s["reduced"], "seconds": round(dt, 2), "maxFade": max(fades), "arrived": s["roomId"], "expected": h["to"]}
+    if not s["reduced"] or s["roomId"] != h["to"] or dt > 2.5 or max(fades) < 0.3:
+        fails.append(f"動きを減らす設定で、暗転でつながらない: {res}")
+    pg.click("#out")
+    pg.wait_for_function("() => __cube.state().mode === 'outside'", timeout=5000)
+    pg.click("#out")
+    pg.wait_for_function("() => __cube.state().mode === 'inside'", timeout=5000)
+    pg.close()
+    return res
+
+
 def minimap_check(pg, fails):
     """位置の図の点が、現在地の投影と合うか（いくつかの部屋と向きで）。投影の式はここで別に書いて比べる"""
     import math
@@ -158,26 +360,40 @@ def realtime(browser, base, logs, fails, n=12, seed=7):
     panel_res = []
     panels = {p["id"]: p for p in pg.evaluate("() => __cube.panels()")}
     for p in panels.values():
-        if p["id"] != "out" and p["pointerEvents"] != "none":
+        if p["id"] not in ("out", "sound") and p["pointerEvents"] != "none":
             fails.append(f"パネルがポインターを透過しない: {p['id']} {p['pointerEvents']}")
-    targets = [("toast", None), ("hud", None), ("hint", None), ("mini", None), ("corner-bl", (14, 706)), ("corner-br", (1266, 706)), ("corner-tl", (14, 14))]
+    targets = [("toast", None), ("hud", None), ("hint", None), ("mini", None), ("out", None), ("sound", None), ("corner-bl", (14, 706)), ("corner-br", (1266, 706)), ("corner-tl", (14, 14))]
     for name, pt in targets:
         panels = {p["id"]: p for p in pg.evaluate("() => __cube.panels()")}
+        pre = None
         if pt is None:
             p = panels[name]
             if p["hidden"]:
                 panel_res.append({"panel": name, "skipped": "hidden"}); continue
             pt = ((p["left"] + p["right"]) / 2, (p["top"] + p["bottom"]) / 2)
+            if name in ("out", "sound"):
+                # ボタン：ハッチの中心をボタンの左端に置き、ハッチの見えている所（ボタンの左）からボタンの上へカーソルを動かす
+                pt = (p["left"] + 2, (p["top"] + p["bottom"]) / 2)
+                pre = (p["left"] - 3, pt[1])
         st0 = pg.evaluate("() => __cube.state()")
         hs = pg.evaluate("() => __cube.hatches()")
         ok = False
-        for h in sorted(hs, key=lambda h: -h["toValue"])[:6]:
+        st_pos = st0["pos"]
+        near = lambda h: sum((a - b) ** 2 for a, b in zip(h["center"], st_pos))
+        order = sorted(hs, key=near) if name in ("out", "sound") else sorted(hs, key=lambda h: -h["toValue"])
+        for h in order[:6]:
             got = pg.evaluate("async (a) => await __cube.aimHatch(a.id, a.x, a.y)", {"id": h["id"], "x": pt[0], "y": pt[1]})
             if abs(got["x"] - pt[0]) > 3 or abs(got["y"] - pt[1]) > 3 or not got["inFront"]:
                 continue
             under = pg.evaluate("(p) => document.elementFromPoint(p[0], p[1])?.tagName", list(pt))
-            pg.mouse.move(pt[0] + 1, pt[1] + 1); pg.wait_for_timeout(60)
-            pg.mouse.move(pt[0], pt[1]); pg.wait_for_timeout(120)
+            if pre:
+                pg.mouse.move(*pre); pg.wait_for_timeout(80)
+                pg.mouse.move(pt[0] + 3, pt[1], steps=3); pg.wait_for_timeout(120)
+                pt = (pt[0] + 3, pt[1])
+            else:
+                pg.mouse.move(pt[0] + 1, pt[1] + 1); pg.wait_for_timeout(60)
+                pg.mouse.move(pt[0], pt[1]); pg.wait_for_timeout(120)
+            passed_btn = pg.evaluate("() => [...document.querySelectorAll('.tool.is-pass')].map(e => e.id)")
             faded = pg.evaluate("(n) => [...document.querySelectorAll('.panel.is-faded')].map(e => e.id)", None)
             pg.mouse.click(pt[0], pt[1])
             try:
@@ -186,7 +402,7 @@ def realtime(browser, base, logs, fails, n=12, seed=7):
             except Exception:
                 ok = False
             s = pg.evaluate("() => __cube.state()")
-            panel_res.append({"panel": name, "at": [round(pt[0]), round(pt[1])], "hatch": h["id"], "elementUnder": under, "fadedWhileHover": faded, "moved": ok, "to": s["roomId"], "expected": h["to"], "inside": s["inside"]})
+            panel_res.append({"panel": name, "at": [round(pt[0]), round(pt[1])], "hatch": h["id"], "elementUnder": under, "fadedWhileHover": faded, "passthrough": passed_btn, "moved": ok, "to": s["roomId"], "expected": h["to"], "inside": s["inside"]})
             if not ok or s["roomId"] != h["to"]:
                 fails.append(f"パネルの下のハッチをクリックで選べない: {name} {h['id']} at {pt}")
             break
@@ -234,8 +450,9 @@ def realtime(browser, base, logs, fails, n=12, seed=7):
         hs = pg.evaluate(VIS)
         if not hs:
             # 見えるハッチがなければ、Tab で選んで（カメラがハッチを向く）からクリックする
+            pg.focus("#stage")
             pg.keyboard.press("Tab")
-            pg.wait_for_timeout(700)
+            pg.wait_for_timeout(1000)
             hs = pg.evaluate(VIS)
         if not hs:
             fails.append(f"実時間の移動 {i}: 画面に見えるハッチがない")
@@ -261,25 +478,99 @@ def realtime(browser, base, logs, fails, n=12, seed=7):
         if not tip or h["toName"] not in tip:
             fails.append(f"カーソルを重ねても行き先が出ない: {h['id']} tip={tip!r}")
         res.append({"hatch": h["id"], "to": h["toName"], "kind": h["kind"], "seconds": round(dt, 2), "inside": s["inside"], "clearance": round(s["clearance"], 2)})
-    # キーボード：Tab で選び Enter で移動（3回）
+    # キーボード：Tab でハッチのボタンに移ると、そのハッチを選んで向く。Enter で移動（3回）。移動のあとフォーカスは部屋（#stage）に戻る
     kb = []
     pg.focus("#stage")
     for i in range(3):
         st0 = pg.evaluate("() => __cube.state()")
         pg.keyboard.press("Tab")
-        pg.wait_for_timeout(600)
-        sel = pg.evaluate("() => __cube.state().selected")
+        pg.wait_for_timeout(1000)
+        s1 = pg.evaluate("() => { const s = __cube.state(); const a = document.activeElement; return { sel: s.selected, focus: a && a.dataset.hatch, name: a && a.textContent, tip: s.tip }; }")
         pg.keyboard.press("Enter")
         try:
             pg.wait_for_function("(r) => __cube.state().mode === 'inside' && __cube.state().roomId !== r", arg=st0["roomId"], timeout=20000)
         except Exception:
-            dbg = pg.evaluate("() => { const s = __cube.state(); return { room: s.roomId, sel: s.selected, mode: s.mode, hover: s.hover, active: document.activeElement && document.activeElement.id }; }")
+            dbg = pg.evaluate("() => { const s = __cube.state(); return { room: s.roomId, sel: s.selected, mode: s.mode, focus: s.focus }; }")
             fails.append(f"キーボードの移動 {i}: Enter で動かない {dbg}")
             break
+        pg.wait_for_timeout(250)
         s = pg.evaluate("() => __cube.state()")
-        kb.append({"selected": sel, "room": s["roomId"], "inside": s["inside"]})
-        if not sel or not s["inside"]:
-            fails.append(f"キーボードの移動 {i}: selected={sel} inside={s['inside']}")
+        kb.append({"selected": s1["sel"], "focusedButton": s1["focus"], "buttonName": s1["name"], "room": s["roomId"], "inside": s["inside"], "focusAfter": s["focus"], "announce": s["announce"]})
+        if not s1["sel"] or s1["sel"] != s1["focus"] or not s["inside"]:
+            fails.append(f"キーボードの移動 {i}: 選んだハッチとフォーカスが合わない {s1}")
+        if s["roomId"] != s1["sel"] and s["room"]["name"] not in (s["announce"] or ""):
+            fails.append(f"キーボードの移動 {i}: 着いた部屋が読み上げに伝わらない {s['announce']!r}")
+        if not s1["name"] or not s1["tip"]:
+            fails.append(f"キーボードの移動 {i}: ハッチのボタンの名前・札がない {s1}")
+    # Tab だけで、外へ出る・音・出典リンク・平屋の版のリンクに届くか（閉じ込めがないか）
+    pg.focus("#stage")
+    seen = []
+    for _ in range(60):
+        pg.keyboard.press("Tab")
+        f = pg.evaluate("() => { const a = document.activeElement; return a ? { tag: a.tagName, id: a.id, hatch: a.dataset.hatch || null, href: a.getAttribute('href') } : null; }")
+        seen.append(f)
+        if f and f["tag"] == "BODY":
+            break
+    reach = {"out": any(x and x["id"] == "out" for x in seen), "sound": any(x and x["id"] == "sound" for x in seen),
+             "source": any(x and x["href"] and "mof.go.jp" in x["href"] for x in seen), "flat": any(x and x["href"] and "flat" in x["href"] for x in seen),
+             "hatches": sum(1 for x in seen if x and x["hatch"])}
+    for k in ("out", "sound", "source", "flat"):
+        if not reach[k]:
+            fails.append(f"キーボードだけで {k} に届かない: {seen[:30]}")
+    # Enter で外へ出て、外の説明の出典リンクにも届く、Enter で戻る
+    pg.focus("#out"); pg.keyboard.press("Enter")
+    pg.wait_for_function("() => __cube.state().mode === 'outside'", timeout=10000)
+    links = []
+    for _ in range(20):
+        pg.keyboard.press("Tab")
+        f = pg.evaluate("() => { const a = document.activeElement; return a ? { tag: a.tagName, id: a.id, href: a.getAttribute('href'), inLegend: !!a.closest('#legend') } : null; }")
+        links.append(f)
+        if f and f["inLegend"]:
+            break
+    reach["outsideSource"] = any(x and x["inLegend"] for x in links)
+    if not reach["outsideSource"]:
+        fails.append(f"外へ出たとき、キーボードで出典リンクに届かない: {links}")
+    pg.focus("#out"); pg.keyboard.press("Enter")
+    pg.wait_for_function("() => __cube.state().mode === 'inside'", timeout=10000)
+    # Ctrl+O はブラウザの操作なので奪わない
+    pg.keyboard.press("Control+o"); pg.wait_for_timeout(200)
+    if pg.evaluate("() => __cube.state().mode") != "inside":
+        fails.append("Ctrl+O で外へ出てしまう")
+    # 音のボタンを押して開始し、部屋の移動と歩行で例外が出ないこと
+    pg.evaluate("() => __cube.hover(null)")
+    pg.click("#sound")
+    pg.wait_for_timeout(400)
+    snd = pg.evaluate("() => ({ on: __cube.sound.isOn(), state: __cube.sound._engine() && __cube.sound._engine().ctx ? __cube.sound._engine().ctx.state : null, pressed: document.querySelector('#sound').getAttribute('aria-pressed'), desc: __cube.sound.describe() })")
+    if not snd["on"] or snd["pressed"] != "true":
+        fails.append(f"音のボタンで音が始まらない: {snd}")
+    for i in range(2):
+        st0 = pg.evaluate("() => __cube.state()")
+        hs = pg.evaluate("() => __cube.hatches().filter(h => h.screen.onScreen && document.elementFromPoint(h.screen.x, h.screen.y)?.tagName === 'CANVAS')")
+        if not hs:
+            pg.focus("#stage"); pg.keyboard.press("Tab"); pg.wait_for_timeout(1000)
+            hs = pg.evaluate("() => __cube.hatches().filter(h => h.screen.onScreen && document.elementFromPoint(h.screen.x, h.screen.y)?.tagName === 'CANVAS')")
+        if hs:
+            pg.mouse.click(hs[0]["screen"]["x"], hs[0]["screen"]["y"])
+            try:
+                pg.wait_for_function("(r) => __cube.state().mode === 'inside' && __cube.state().roomId !== r", arg=st0["roomId"], timeout=20000)
+            except Exception:
+                fails.append("音をオンにした移動が終わらない")
+    pg.keyboard.press("w")
+    pg.wait_for_timeout(2500)
+    snd2 = pg.evaluate("() => ({ on: __cube.sound.isOn(), desc: __cube.sound.describe(), room: __cube.state().room.section })")
+    if not snd2["desc"] or snd2["desc"].get("section") != snd2["room"]:
+        fails.append(f"音の部屋が今の部屋と合わない: {snd2}")
+    pg.evaluate("() => __cube.hover(null)")
+    pg.click("#sound"); pg.wait_for_timeout(300)
+    # 何も変化がないときは描き直さない
+    pg.mouse.move(5, 300)
+    pg.wait_for_timeout(1500)
+    f0 = pg.evaluate("() => __cube.state().frames")
+    pg.wait_for_timeout(1000)
+    f1 = pg.evaluate("() => __cube.state().frames")
+    idle = f1 - f0
+    if idle > 0:
+        fails.append(f"何もしていない1秒間に {idle} フレーム描いた")
     # 矢印キーで見回す
     y0 = pg.evaluate("() => __cube.state().yaw")
     pg.keyboard.press("ArrowLeft"); pg.keyboard.press("ArrowLeft")
@@ -294,6 +585,7 @@ def realtime(browser, base, logs, fails, n=12, seed=7):
         fails.append(f"ドラッグで見回せない: yaw {p0['yaw']:.1f}→{p1['yaw']:.1f} pitch {p0['pitch']:.1f}→{p1['pitch']:.1f}")
     # 外へ出る／中へ戻る（ボタン）
     before = pg.evaluate("() => __cube.state()")
+    pg.evaluate("() => __cube.hover(null)")
     pg.click("#out")
     pg.wait_for_function("() => __cube.state().mode === 'outside'", timeout=10000)
     pg.click("#out")
@@ -314,14 +606,14 @@ def realtime(browser, base, logs, fails, n=12, seed=7):
     if walked_w < 0.2 or not w1["inside"]:
         fails.append(f"W で前へ歩けない: {walked_w:.2f}m inside={w1['inside']}")
     pg.close()
-    return {"panelHatchClicks": panel_res, "floorClicks": floor_res, "keyW": round(walked_w, 2),
+    return {"panelHatchClicks": panel_res, "floorClicks": floor_res, "keyW": round(walked_w, 2), "keyboardReach": reach, "sound": {"start": snd, "after": snd2}, "idleFrames": idle,
             "clicks": res, "keyboard": kb, "arrowYawDelta": round(y1 - y0, 2), "dragYawDelta": round(p1["yaw"] - p0["yaw"], 1),
             "dragPitchDelta": round(p1["pitch"] - p0["pitch"], 1), "outsideRoundTrip": same}
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="http://localhost:8777/cube/")
+    ap.add_argument("--base", default="http://localhost:8777/")
     ap.add_argument("--clicks", type=int, default=12)
     a = ap.parse_args()
     fails, logs = [], []
@@ -355,6 +647,13 @@ def main():
             fails.append(f"1.2m でないハッチがある: {hc['notStandard'][:6]}")
         # 3
         report["tour"] = tour(pg, fails)
+        report["perf"] = tour_perf(pg)
+        report["amounts"] = amounts_check(pg, fails)
+        report["outsideLabels"] = outside_labels_check(pg, fails)
+        lt = pg.evaluate("async () => { await __cube.goto('社会保障関係費/年金給付費'); return __cube.lightInfo(); }")
+        report["light"] = lt
+        if lt["lights"] < 1 or lt["minContrast"] < 4.0:
+            fails.append(f"光が入っていない: {lt}")
         # 3b
         t0 = time.time()
         mt = pg.evaluate("() => __cube.probeAllTransits()")
@@ -374,9 +673,11 @@ def main():
         pg.close()
         # 4, 5
         report["realtime"] = realtime(b, a.base, logs, fails, n=a.clicks)
+        report["touch"] = touch_check(b, a.base, logs, fails)
+        report["reduced"] = reduced_check(b, a.base, logs, fails)
         b.close()
     # 6
-    errs = [l for l in logs if l[0] in ("error", "pageerror", "requestfailed")]
+    errs = [l for l in logs if l[0] in ("error", "pageerror", "requestfailed", "external")]
     report["console"] = {"errors": errs, "warnings": [l for l in logs if l[0] == "warning"]}
     if errs:
         fails += [f"コンソール: {e}" for e in errs]
@@ -401,6 +702,16 @@ def main():
     print("パネルの下のハッチ: " + ", ".join(f"{p['panel']}={'移動' if p.get('moved') else p.get('skipped', '失敗')}" for p in rt["panelHatchClicks"]))
     print(f"床のクリック: {len(rt['floorClicks'])} 回、すべて内側 {all(f['inside'] and f['standing'] for f in rt['floorClicks'])}、" + ", ".join(f"{f['dist']}m/{f['seconds']}s" for f in rt["floorClicks"]) + f"、W {rt['keyW']}m")
     print(f"キーボード: {rt['keyboard']}、矢印 {rt['arrowYawDelta']}°、ドラッグ yaw {rt['dragYawDelta']}° pitch {rt['dragPitchDelta']}°、外との往復 {rt['outsideRoundTrip']}")
+    pf = report["perf"]
+    print(f"描画: 全部屋めぐりの後 {pf['afterTour']}、全部屋×4方向の描画呼び出し 平均 {pf['drawCallsMean']}・最大 {pf['drawCallsMax']['drawCalls']}（{pf['drawCallsMax'].get('room')}）、何もしない1秒の描画 {rt['idleFrames']} フレーム")
+    am = report["amounts"]
+    print(f"金額と内訳: budget.json の {am['leaves']} 項目、画面に出た {am['shown']}、漏れ {am['missing']}、重複 {am['dup']}、不一致 {am['wrong']}、余分 {am['extra']}、1兆円の枠の文字がない部屋 {len(am['unitLabelMissing'])}")
+    print(f"文字と面の明るさの差（全部屋の最小）: {am['minContrast']}:1（{am['minContrastAt']}）、ハッチの漏れ光（ハッチ手前の床の明るさ／光なし）の最小 {am['glowMinRatio']}（{am['glowMinAt']}）")
+    print(f"外の文字の重なり: " + ", ".join(f"{o['theta']}°/{o['phi']}° {len(o['overlaps'])}" for o in report["outsideLabels"]))
+    print(f"キーボードで届く: {rt['keyboardReach']}")
+    print(f"音: {rt['sound']['start']['on']}、移動と歩行のあとの部屋 {rt['sound']['after']['desc'] and rt['sound']['after']['desc'].get('section')}")
+    print(f"タッチ: {report['touch']}")
+    print(f"動きを減らす: {report['reduced']}")
     print(f"コンソール: エラー {len(errs)}、警告 {len(report['console']['warnings'])}")
     print("すべて通過" if not fails else f"失敗 {len(fails)}:\n  " + "\n  ".join(fails[:40]))
     print(f"→ {OUT.relative_to(ROOT)}")

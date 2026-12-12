@@ -4,7 +4,7 @@
 import json, pathlib, sys
 from playwright.sync_api import sync_playwright
 
-BASE = "http://localhost:8766/dev/treemap2d.html"
+BASE = "http://localhost:8766/flat/dev/treemap2d.html"
 OUT = pathlib.Path(__file__).parent
 SIZES = {"landscape": (1280, 720), "portrait": (390, 844)}
 SHOTS = [  # (ファイル名の後半, 寸法, クエリ)

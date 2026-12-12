@@ -13,7 +13,7 @@ import json, sys, pathlib
 from urllib.parse import quote
 from playwright.sync_api import sync_playwright
 
-BASE = "http://localhost:8765/"
+BASE = "http://localhost:8765/flat/"
 OUT = pathlib.Path(__file__).parent
 q = lambda s: quote(s, safe="=&?/")
 SHOTS = {

@@ -1,6 +1,6 @@
 # テスト用の入口（`window.__wit` と URL クエリ）
 
-`docs/js/main.js` が用意する。Playwright などから使う。形の定義は `notes/architecture.md`（場面モデル・FrameState）。
+`docs/flat/js/main.js` が用意する。Playwright などから使う。形の定義は `notes/architecture.md`（場面モデル・FrameState）。
 
 ## URL クエリ
 

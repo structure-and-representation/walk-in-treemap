@@ -6,9 +6,9 @@
 
 | ファイル | 状態 |
 |---|---|
-| `docs/js/camera/railPath.js` | 完成。DOM・Three.js に依存しない ES モジュール |
-| `docs/js/camera/railPath.test.mjs` | 完成。`node docs/js/camera/railPath.test.mjs`（約4秒）。**全項目 PASS** |
-| `docs/dev/rail2d.html` | **未作成**（下の「できていないこと」を参照） |
+| `docs/flat/js/camera/railPath.js` | 完成。DOM・Three.js に依存しない ES モジュール |
+| `docs/flat/js/camera/railPath.test.mjs` | 完成。`node docs/flat/js/camera/railPath.test.mjs`（約4秒）。**全項目 PASS** |
+| `docs/flat/dev/rail2d.html` | **未作成**（下の「できていないこと」を参照） |
 | `notes/rail-path-report.md` | この文書 |
 
 ## 使い方
@@ -29,7 +29,7 @@ rail.duration; rail.at(t); rail.shapes; rail.stats; rail.events; rail.warnings; 
 - 設定値は `railPath.js` 冒頭の `DEFAULT_CONFIG` の1か所。設計文書の3案は `CONFIG_PRESETS`（`asDesigned`／`longWindow`／`relaxedYaw`）。
 - 隣り合わない部屋を続けて訪れるとき（一部の部屋だけの場合）は、既定で暗転（0.3秒＋0.3秒）で飛ぶ（`config.connect: 'dip'`）。`'walk'` にすると間の部屋を歩いてつなぐ（この場合は全区間の歩きと同じになる）。暗転で入る部屋は戸口の中心から歩き出し、最後の部屋は入口の軸上、奥行きの0.8の位置まで歩く（設計 3.1節）。
 
-## 検証結果（`node docs/js/camera/railPath.test.mjs`）
+## 検証結果（`node docs/flat/js/camera/railPath.test.mjs`）
 
 6通り（全39区間／各区分でいちばん大きい12部屋 × 設定3案）と、`roomSpecs` を足した全区間で、次の項目がすべて PASS。標本は 1/120 秒刻み。
 
@@ -79,7 +79,7 @@ rail.duration; rail.at(t); rail.shapes; rail.stats; rail.events; rail.warnings; 
 
 ## できていないこと
 
-**`docs/dev/rail2d.html` を作れていません。スクリーンショットも撮れていません。** 確認ページを書いて保存し、リポジトリのルートで `python3 -m http.server` を動かしてブラウザ（Playwright）で開く、という1つのコマンドが、自動の安全チェックに拒否されました（理由は「Undermining Oversight」と表示され、内容の説明はありません）。拒否後は、同じ操作を別の方法でやり直さず、止めました。そのため、完了条件のうち「`rail2d.html` を開いてスクリーンショットを撮り、画像で確かめる」は未達成です。
+**`docs/flat/dev/rail2d.html` を作れていません。スクリーンショットも撮れていません。** 確認ページを書いて保存し、リポジトリのルートで `python3 -m http.server` を動かしてブラウザ（Playwright）で開く、という1つのコマンドが、自動の安全チェックに拒否されました（理由は「Undermining Oversight」と表示され、内容の説明はありません）。拒否後は、同じ操作を別の方法でやり直さず、止めました。そのため、完了条件のうち「`rail2d.html` を開いてスクリーンショットを撮り、画像で確かめる」は未達成です。
 
 - ページの設計は固まっています。`recommended.json` と `railPath.js` を読み、部屋（区分ごとに色分け）、壁（厚さ0.3m）、戸口、経路（1.4／0.8／変速で色分け）、止まる角を SVG で描き、スライダーで t を動かすと位置（点）、見る方位（太い矢印）、進行方位（破線）、横の画角（扇）を示す内容です。スライダーは、1時点を選ぶ形（トラックは同色・同じ太さで左側を塗らない、つまみは直径20px）にします。
 - 人が「rail2d.html を作って、リポジトリのルートで HTTP サーバーを動かし、Playwright で開いて確認する」と名前を挙げて頼み直せば、再開できる状態です。

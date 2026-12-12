@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """サブセット済みフォントから、文字の送り幅（em 単位）と収録文字の一覧を取り出して、
-docs/js/text/metrics.js（自動生成）を書く。レイアウトで文字列の幅を測るのと、
+docs/flat/js/text/metrics.js（自動生成）を書く。レイアウトで文字列の幅を測るのと、
 収録外の文字を3D空間に出さない（troika が CDN へ取りに行く）ための検査に使う。
 
 使い方: python3 tools/font/make-metrics.py FONT.woff OUT.js

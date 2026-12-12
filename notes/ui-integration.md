@@ -1,6 +1,6 @@
 # 再生操作・字幕の組み込み手引き（統合担当向け）
 
-作成: 2026-12-12 / 対象: `docs/js/ui/`、`docs/css/player.css`、`docs/dev/player.html`
+作成: 2026-12-12 / 対象: `docs/flat/js/ui/`、`docs/flat/css/player.css`、`docs/flat/dev/player.html`
 
 この部品は「時刻 t（秒）」を持って外へ知らせる役です。3Dの描画には触れません。統合側は、毎フレーム `clock.time` を読んで `cameraAt(t)` の画を描きます（または `clock.subscribe` で t を受け取ります）。three.js やimportmapには依存せず、ブラウザ標準のESモジュールだけです。
 
@@ -157,7 +157,7 @@ if (hasT) clock.seek(Number(params.get('t')));
 
 ## 6. 確認用ページと自動確認
 
-- `docs/dev/player.html`: 3Dなしで時計・操作部・字幕を動かす（総時間60秒、仮の字幕6本、時刻で色が変わる背景と動く四角）。`?duration=3`で総時間を短くできる、`?start=0`で開始画面を出さない。`window.__dev = { clock, player }`。
+- `docs/flat/dev/player.html`: 3Dなしで時計・操作部・字幕を動かす（総時間60秒、仮の字幕6本、時刻で色が変わる背景と動く四角）。`?duration=3`で総時間を短くできる、`?start=0`で開始画面を出さない。`window.__dev = { clock, player }`。
 - 起動: `python3 -m http.server 8765 --directory docs`（リポジトリ直下から）→ `http://localhost:8765/dev/player.html`
 - `node tools/ui/clock.test.mjs`: 時計の単体試験（DOM不要、12件）
 - `python3 tools/ui/check_player.py [--shots]`: Playwright（Chromium）で72項目。`--shots` で `notes/screens/ui-*.png` を撮る

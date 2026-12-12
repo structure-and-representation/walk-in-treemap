@@ -1,4 +1,4 @@
-"""cube（docs/cube/）の撮影：主要な画を notes/screens/cube-*.png に撮り、一覧画像 cube-sheet.png にまとめる。
+"""立方体の版（docs/）の撮影：主要な画を notes/screens/cube-*.png に撮り、一覧画像 cube-sheet.png にまとめる。
 
 使い方（リポジトリ直下で）:
     python3 -m http.server 8777 --directory docs &     # 別の端末で
@@ -27,12 +27,12 @@ def font(size):
     return ImageFont.load_default()
 
 
-def open_page(browser, base, vp, logs):
-    pg = browser.new_page(viewport={"width": vp[0], "height": vp[1]})
+def open_page(browser, base, vp, logs, query="", **ctx):
+    pg = browser.new_context(viewport={"width": vp[0], "height": vp[1]}, **ctx).new_page() if ctx else browser.new_page(viewport={"width": vp[0], "height": vp[1]})
     pg.on("console", lambda m: logs.append((m.type, m.text)) if m.type in ("error", "warning") and not any(s in m.text for s in IGNORE) else None)
     pg.on("pageerror", lambda e: logs.append(("pageerror", str(e))))
     pg.on("requestfailed", lambda r: logs.append(("requestfailed", r.url)))
-    pg.goto(base + "?still=1")
+    pg.goto(base + "?still=1" + query)
     pg.wait_for_selector("body[data-ready='1'], body[data-error='1']", state="attached", timeout=180000)
     return pg
 
@@ -56,7 +56,7 @@ PICK = """
 const rs = __cube.rooms();
 const H = (r) => r.inner.max[1] - r.inner.min[1];
 const largest = rs.reduce((a, r) => r.volume > a.volume ? r : a);
-const smallest = rs.reduce((a, r) => Math.min(r.size[0], r.size[2]) < Math.min(a.size[0], a.size[2]) ? r : a);
+const smallest = rs.reduce((a, r) => r.volume < a.volume ? r : a);
 const hs = __cube.L.hatches;
 const byId = new Map(rs.map(r => [r.id, r]));
 // 上から入って降り立つ：床のハッチ（下へ）のうち、行き先の部屋がいちばん高いもの
@@ -64,10 +64,13 @@ const down = hs.filter(h => h.kind === 'down').reduce((a, h) => !a || H(byId.get
 // 高い位置の壁のハッチ：穴の中心がその部屋の床からいちばん高いもの
 const highWall = hs.filter(h => h.kind === 'wall').reduce((a, h) => { const f = (x) => x.center[1] - byId.get(x.from).inner.min[1]; return !a || f(h) > f(a) ? h : a; }, null);
 const merged = rs.find(r => r.items && r.items.length > 12) || rs.find(r => r.items && r.items.length);
+// 板のように薄い部屋（いちばん短い辺と長い辺の比が最大）、1兆円より小さい中くらいの部屋
+const plate = rs.reduce((a, r) => (Math.max(...r.size) / Math.min(...r.size)) > (Math.max(...a.size) / Math.min(...a.size)) ? r : a);
+const mid = rs.filter(r => r.value < 7000 && r.value > 2500 && !r.items).sort((a, b) => b.volume - a.volume)[0];
 return { largest: largest.id, largestName: largest.name, smallest: smallest.id, smallestName: smallest.name, smallestSize: smallest.size,
   down: down && { id: down.id, from: down.from, to: down.to, toName: byId.get(down.to).name, toH: H(byId.get(down.to)) },
   highWall: highWall && { id: highWall.id, from: highWall.from, fromName: byId.get(highWall.from).name, h: highWall.center[1] - byId.get(highWall.from).inner.min[1] },
-  merged: merged && merged.id };
+  merged: merged && merged.id, plate: plate.id, plateName: plate.name, plateSize: plate.size, mid: mid && mid.id, midName: mid && mid.name };
 """
 
 
@@ -141,7 +144,10 @@ def pc(browser, base, logs, shots):
         ev(pg, "await __cube.move(a);", dn["id"])
         snap(pg, "08c-landed", f"降り立ったところ（{dn['toName']}）", shots)
     ev(pg, "await __cube.goto(a);", pick["largest"])
-    snap(pg, "09-largest", f"いちばん大きい部屋（{pick['largestName']}）に床から立つ", shots)
+    snap(pg, "09-largest", f"いちばん大きい部屋（{pick['largestName']}）に入口から立つ", shots)
+    ev(pg, "await __cube.look(__cube.state().yaw, 42);")
+    snap(pg, "02-largest-up", "いちばん大きい部屋で見上げる（天井の光と上ほど明るい壁）", shots)
+    ev(pg, "await __cube.look(__cube.state().yaw, 0);")
     c = far_corner(pg)
     w = ev(pg, "return await __cube.walkAt(a.x, a.z, 0.5);", c)
     snap(pg, "09b-walking", f"床をクリックして、遠い隅へ歩いていく途中（{c['d']:.1f}m、{w['duration']:.1f}秒）", shots)
@@ -152,14 +158,36 @@ def pc(browser, base, logs, shots):
     snap(pg, "10-largest-back", "隅から振り返る（部屋の広さ、遠い壁の目盛り10m）", shots)
     ev(pg, "await __cube.goto(a);", pick["smallest"])
     sz = pick["smallestSize"]
-    snap(pg, "11-small", f"いちばん狭い部屋（{pick['smallestName']}、幅{sz[0]:.1f}×奥行{sz[2]:.1f}×高さ{sz[1]:.1f}m）", shots)
+    snap(pg, "11-small", f"いちばん小さい部屋（{pick['smallestName']}、幅{sz[0]:.1f}×奥行{sz[2]:.1f}×高さ{sz[1]:.1f}m）", shots)
     ev(pg, "await __cube.look(__cube.state().yaw + 90, 0);")
     snap(pg, "11b-small-side", "狭い部屋で横を向く", shots)
     ev(pg, "await __cube.goto('恩給関係費');")
     snap(pg, "12-small-onkyu", "小さい部屋（恩給関係費）", shots)
     if pick["merged"]:
         ev(pg, "await __cube.goto(a); await __cube.lookAtList();", pick["merged"])
-        snap(pg, "13-merged-list", "まとめた部屋の一覧", shots)
+        snap(pg, "13-merged-list", "まとめた部屋の一覧（壁）", shots)
+        ev(pg, "await __cube.showItems(true);")
+        snap(pg, "13b-items-panel", "まとめた部屋の内訳の札（「内訳を見る」。1億円未満の費目は「1億円未満」）", shots)
+        ev(pg, "await __cube.showItems(false);")
+    ev(pg, "await __cube.goto(a);", pick["plate"])
+    ps = pick["plateSize"]
+    snap(pg, "11c-plate", f"板のように薄い部屋（{pick['plateName']}、幅{ps[0]:.1f}×奥行{ps[2]:.1f}×高さ{ps[1]:.1f}m）", shots)
+    # 1兆円の立方体の枠：大きい部屋・予備費・1兆円より小さい部屋
+    ev(pg, "await __cube.goto(a); await __cube.lookAtUnit();", pick["largest"])
+    u = ev(pg, "return __cube.unitInfo();")
+    snap(pg, "24-unit-large", f"1兆円の立方体の枠（{pick['largestName']}：「{u['text'][1]}」）", shots)
+    ev(pg, "await __cube.goto('予備費'); await __cube.lookAtUnit({ pitch: -4 });")
+    snap(pg, "24b-unit-yobi", "1兆円の立方体の枠（予備費：部屋とほぼ重なる）", shots)
+    if pick["mid"]:
+        ev(pg, "await __cube.goto(a); await __cube.lookAtUnit();", pick["mid"])
+        u = ev(pg, "return __cube.unitInfo();")
+        snap(pg, "24c-unit-smaller", f"1兆円より小さい部屋の枠（{pick['midName']}：「{u['text'][1]}」。部屋の中に見える部分だけ）", shots)
+    # ハッチの漏れ光（いちばん大きい部屋で、床のハッチのない壁のハッチを見る）・暗い面の文字
+    ev(pg, "await __cube.goto(a); const h = __cube.hatches().filter(x => x.kind === 'wall').sort((p, q) => p.center[1] - q.center[1])[0]; await __cube.lookAtHatch(h.id, { pitchOffset: -6 });", pick["largest"])
+    snap(pg, "22-hatch-glow", "ハッチの漏れ光（行き先の部屋の色が床と壁に落ちる）", shots)
+    ev(pg, "await __cube.goto(a); await __cube.look(__cube.state().yaw, 22);", pick["largest"])
+    lt = ev(pg, "return __cube.lightInfo();")
+    snap(pg, "23-dark-text", f"暗い面の文字（明るい文字に切り替え。この部屋の文字と面の明るさの差は最小 {lt['minContrast']:.1f}:1）", shots)
     # ハッチの印：予備費の最初の正面の壁のハッチ2つのうち、A は行って戻る（通ったハッチ）、B は別の道で訪れる（goto：通らずに訪れた部屋）
     ev(pg, "await __cube.goto('予備費');")
     ab = ev(pg, "const hs = __cube.hatches().filter(x => x.kind === 'wall' && x.screen.onScreen).sort((a, b) => a.screen.x - b.screen.x); return hs.map(h => ({ id: h.id, to: h.to }));")
@@ -208,11 +236,14 @@ def pc(browser, base, logs, shots):
 
 
 def phone(browser, base, logs, shots):
-    pg = open_page(browser, base, (390, 844), logs)
+    pg = open_page(browser, base, (390, 844), logs, has_touch=True, is_mobile=True, device_scale_factor=2)
     pick = ev(pg, PICK)
     snap(pg, "m1-start", "スマホ縦：予備費の部屋（最初の画）", shots)
     ev(pg, FIRST_WALL + "await __cube.select(h.id);")
     snap(pg, "m2-select", "スマホ縦：ハッチを選んだところ", shots)
+    ev(pg, "await __cube.select(null);" + FIRST_WALL + "await __cube.touchSelect(h.id);")
+    snap(pg, "m8-touch-select", "スマホ縦：ハッチを1回タップ（行き先と「ここへ進む」）", shots)
+    ev(pg, "await __cube.select(null);")
     ev(pg, "await __cube.select(null); await __cube.goto(a);", pick["largest"])
     snap(pg, "m3-largest", "スマホ縦：いちばん大きい部屋", shots)
     c = far_corner(pg)
@@ -227,10 +258,66 @@ def phone(browser, base, logs, shots):
         snap(pg, "m5-land", "スマホ縦：上から入って床へ降り立つ途中", shots)
         ev(pg, "__cube._restore();")
     ev(pg, "await __cube.goto(a);", pick["smallest"])
-    snap(pg, "m6-small", "スマホ縦：いちばん狭い部屋", shots)
+    snap(pg, "m6-small", "スマホ縦：いちばん小さい部屋", shots)
     ev(pg, "await __cube.exit();")
     snap(pg, "m7-outside", "スマホ縦：外から見た全体像", shots)
     pg.close()
+
+
+def grid(cells, out, cols, w, labels_top=None, title_h=0):
+    """画像を表にまとめる。cells: [(path or Image, 見出し)]"""
+    ims = [(Image.open(c) if not isinstance(c, Image.Image) else c, cap) for c, cap in cells]
+    cap_h = 30
+    ims = [(im.resize((w, int(im.height * w / im.width))), cap) for im, cap in ims]
+    ch = max(im.height for im, _ in ims) + cap_h
+    rows = (len(ims) + cols - 1) // cols
+    top = 34 if labels_top else 0
+    sh = Image.new("RGB", (w * cols, ch * rows + top), (255, 255, 255))
+    d = ImageDraw.Draw(sh)
+    f = font(16)
+    if labels_top:
+        for i, t in enumerate(labels_top):
+            d.text((i * w + 8, 6), t, fill=(20, 24, 31), font=font(19))
+    for i, (im, cap) in enumerate(ims):
+        x, y = (i % cols) * w, (i // cols) * ch + top
+        sh.paste(im, (x, y))
+        d.text((x + 8, y + im.height + 5), cap, fill=(20, 24, 31), font=f)
+    sh.save(out)
+    print(f"→ {out.relative_to(ROOT)}")
+
+
+def light_compare():
+    """光を入れる前（notes/screens/before-light/）と、いま（光 A+B・深い色・暗い段1）の比較"""
+    pairs = [("01-start", "予備費（最初の部屋）"), ("09-largest", "いちばん大きい部屋"), ("10-largest-back", "隅から振り返る"),
+             ("11-small", "いちばん狭い部屋"), ("13-merged-list", "まとめた部屋の一覧"), ("15-outside", "外から見た全体像")]
+    cells = []
+    for n, cap in pairs:
+        b = OUT / "before-light" / f"cube-{n}.png"
+        a = OUT / f"cube-{n}.png"
+        if b.exists() and a.exists():
+            cells += [(b, f"前：{cap}"), (a, f"後：{cap}")]
+    grid(cells, OUT / "cube-light-compare.png", cols=2, w=640, labels_top=["光を入れる前（第2版）", "光 A+B・深い色（今回）"])
+
+
+def dark_compare(browser, base, logs):
+    """暗さの段の比較：段0（計画どおり）と段1（さらに一段暗い、既定）を、同じ場面で"""
+    rows = []
+    for lv in (0, 1):
+        pg = open_page(browser, base, (1280, 720), logs, query=f"&dark={lv}")
+        pick = ev(pg, PICK)
+        scenes = [("予備費", "await __cube.goto('予備費');"),
+                  ("いちばん大きい部屋", f"await __cube.goto({json.dumps(pick['largest'])});"),
+                  ("いちばん小さい部屋", f"await __cube.goto({json.dumps(pick['smallest'])});"),
+                  ("外から見た全体像", "await __cube.goto('予備費'); for (const id of __cube.rooms().slice(0, 12).map(r => r.id)) await __cube.goto(id); await __cube.exit(); await __cube.orbit(35, 24);")]
+        for name, js in scenes:
+            ev(pg, js)
+            path = OUT / f"cube-dark{lv}-{len(rows)}.png"
+            pg.screenshot(path=str(path))
+            rows.append((path, f"段{lv}{'（既定）' if lv == 1 else '（計画どおり）'}：{name}"))
+        pg.close()
+    grid(rows, OUT / "cube-dark-compare.png", cols=4, w=480)
+    for p_, _ in rows:
+        p_.unlink()
 
 
 def sheet(shots, names, out, cols=3, w=640):
@@ -258,7 +345,7 @@ def sheet(shots, names, out, cols=3, w=640):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="http://localhost:8777/cube/")
+    ap.add_argument("--base", default="http://localhost:8777/")
     ap.add_argument("--only", choices=["pc", "phone"])
     a = ap.parse_args()
     logs, shots = [], []
@@ -269,13 +356,17 @@ def main():
             pc(b, a.base, logs, shots)
         if a.only != "pc":
             phone(b, a.base, logs, shots)
+        if a.only is None:
+            dark_compare(b, a.base, logs)
         b.close()
     (OUT / "cube-shots.json").write_text(json.dumps(shots, ensure_ascii=False, indent=2))
     if a.only is None:
-        sheet(shots, ["01-start", "09-largest", "09b-walking", "09c-walked", "10-largest-back", "11-small",
-                      "07b-rise-wall", "07-going-up", "08b-land-a", "08b-land-b", "18-floor-front", "19-floor-back",
-                      "20-ceiling-front", "20b-ceiling-back", "04-hover", "14-marks", "05-through-wall", "15-outside"], OUT / "cube-sheet.png")
-        sheet(shots, ["m1-start", "m2-select", "m3-largest", "m4-walking", "m5-land", "m6-small", "m7-outside"], OUT / "cube-sheet-phone.png", cols=4, w=390)
+        sheet(shots, ["01-start", "09-largest", "02-largest-up", "09c-walked", "10-largest-back", "11-small",
+                      "11c-plate", "22-hatch-glow", "23-dark-text", "24-unit-large", "24b-unit-yobi", "24c-unit-smaller",
+                      "13-merged-list", "13b-items-panel", "04-hover", "05-through-wall", "08b-land-a", "18-floor-front",
+                      "14-marks", "15-outside", "16-outside-rotated"], OUT / "cube-sheet.png")
+        light_compare()
+        sheet(shots, ["m1-start", "m2-select", "m8-touch-select", "m3-largest", "m4-walking", "m5-land", "m6-small", "m7-outside"], OUT / "cube-sheet-phone.png", cols=4, w=390)
     errs = [l for l in logs if l[0] in ("error", "pageerror", "requestfailed")]
     for l in logs:
         print("  console:", l)

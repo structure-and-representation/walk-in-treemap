@@ -1,4 +1,4 @@
-"""docs/dev/player.html の動作確認（Python版Playwright）。
+"""docs/flat/dev/player.html の動作確認（Python版Playwright）。
 
 使い方（リポジトリ直下で）:
     python3 -m http.server 8765 --directory docs &
@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-BASE = 'http://localhost:8765/dev/player.html'
+BASE = 'http://localhost:8765/flat/dev/player.html'
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ROOT / 'notes' / 'screens'
 want_shots = '--shots' in sys.argv

@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>確認ページ：種明かし（目線 → 真上 → 2Dツリーマップ）</title>
+<style>
+  :root { --bg:#faf8f3; --ink:#2b2f3a; --line:#9a9588; --sub:#5b606e; --sky:#dce9f4; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:var(--sky); color:var(--ink);
+    font-family:"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",Meiryo,system-ui,sans-serif; }
+  /* canvas と重ね表示は、同じ大きさ・同じ左上（画面全体 = fitTransform の viewport） */
+  #stage, #overlay { position:fixed; inset:0; }
+  #stage canvas { display:block; width:100%; height:100%; }
+  #overlay { pointer-events:none; }
+  #fade { position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; }
+  #title { position:fixed; margin:0; font-size:15px; line-height:1.45; font-weight:700; opacity:0; pointer-events:none; }
+  #title small { display:block; font-weight:400; font-size:12px; color:var(--sub); }
+  #endcard { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:24px;
+    background:rgba(220,233,244,.94); opacity:0; pointer-events:none; text-align:center; font-size:16px; line-height:1.7; }
+  #status { position:fixed; left:12px; top:8px; margin:0; font-size:13px; color:var(--sub); }
+  #status:empty { display:none; }
+
+  /* 操作の帯（余白の下 72px の中） */
+  #bar { position:fixed; left:max(12px, env(safe-area-inset-left)); right:max(12px, env(safe-area-inset-right)); bottom:max(10px, env(safe-area-inset-bottom));
+    height:52px; display:flex; align-items:center; gap:10px; padding:0 10px; border-radius:10px; background:rgba(250,248,243,.86); }
+  #bar button, #bar select { font:inherit; font-size:14px; min-height:40px; color:var(--ink); background:var(--bg);
+    border:1px solid var(--line); border-radius:8px; }
+  #bar button { min-width:44px; padding:0 10px; }
+  #bar select { padding:0 6px; max-width:10em; }
+  #tv { font-size:13px; min-width:4.2em; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #ph { font-size:12px; color:var(--sub); white-space:nowrap; min-width:6em; }
+  #bar .sl { flex:1; min-width:60px; }
+  @media (max-width: 560px) { #ph { display:none; } }
+
+  /* 1時点を選ぶスライダー（single-point-slider の定義）。トラックはつまみの左右で同じ色・同じ太さ。左側を塗らない */
+  .seek { -webkit-appearance:none; appearance:none; background:transparent; width:100%; height:44px; margin:0; cursor:ew-resize; touch-action:none; }
+  .seek::-webkit-slider-runnable-track { height:2px; background:var(--line); border-radius:1px; }
+  .seek::-moz-range-track { height:2px; background:var(--line); border-radius:1px; }
+  .seek::-moz-range-progress { background:transparent; }
+  .seek::-webkit-slider-thumb { -webkit-appearance:none; width:20px; height:20px; margin-top:-9px; border:3px solid var(--bg);
+    border-radius:50%; background:var(--ink); box-shadow:0 0 0 1.5px var(--ink); }
+  .seek::-moz-range-thumb { width:14px; height:14px; border:3px solid var(--bg); border-radius:50%; background:var(--ink); box-shadow:0 0 0 1.5px var(--ink); }
+  .seek:focus-visible { outline:2px solid #1a5fd1; outline-offset:-4px; border-radius:4px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "../../vendor/three/three.module.js", "d3-hierarchy": "../../vendor/d3-hierarchy/d3-hierarchy.mjs" } }
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="overlay"></div>
+<p id="title"></p>
+<div id="endcard" aria-hidden="true"></div>
+<div id="fade" aria-hidden="true"></div>
+<p id="status" role="status"></p>
+<div id="bar">
+  <button id="play" type="button" aria-label="再生">▶</button>
+  <div class="sl"><input class="seek" id="seek" type="range" min="0" max="3200" step="1" value="0" aria-label="種明かしの中の時刻"></div>
+  <output id="tv" for="seek">0.00 s</output>
+  <span id="ph"></span>
+  <select id="route" aria-label="順路の線">
+    <option value="fade">線：途中だけ</option>
+    <option value="keep">線：最後も残す</option>
+    <option value="hide">線：出さない</option>
+  </select>
+</div>
+
+<script type="module">
+// 確認ページ：本編の場面モデルと舞台（docs/js/）を読み込むだけにして、種明かしだけを再生する。
+// URL: ?u=秒（最初の時刻） &route=fade|keep|hide &wall2=1.1 &still=1（撮影用。描画ループを回さない）
+//      &overlay=0（重ね表示を出さない） &reduced=1（動きを減らす設定の代わりの画）
+import * as THREE from 'three';
+import { loadBudget } from '../js/data.js';
+import { buildSceneModel } from '../js/model.js';
+import { buildStage } from '../js/stage.js';
+import { applyState } from '../js/apply.js';
+import { completeState } from '../js/views.js';
+import { renderPieces } from '../js/walls.js';
+import { WALL_HEIGHTS, GRID_OPACITY, MAX_PIXEL_RATIO } from '../js/config.js';
+import { buildRail } from '../js/camera/railPath.js';
+import { worldToScreen } from '../js/camera/fit.js';
+import { createTreemap2D, formatYen } from '../js/overlay/treemap2d.js';
+import {
+  planReveal, revealState, toFrameState, REVEAL_DEFAULTS, ROUTE_MODES,
+  routeSegmentsFromRail, trimPolylineAt, buildRouteRibbon, ribbonDrawCount,
+} from '../js/camera/reveal.js';
+
+const q = new URLSearchParams(location.search);
+const still = q.get('still') === '1';
+const wall2 = q.has('wall2') ? Number(q.get('wall2')) : null;
+const statusEl = document.getElementById('status');
+const PHASE_NAMES = { hold: 'R0 間', rise: 'R1 浮上', crane: 'R2 俯瞰へ', beat: 'R2h 一拍', flatten: 'R3 平面化', final: 'R4 余韻', end: '終わりの画面' };
+
+async function main() {
+  const [{ data, checks }, timeline] = await Promise.all([
+    loadBudget(new URL('../../data/budget.json', import.meta.url)),
+    fetch(new URL('../data/timeline.json', import.meta.url)).then((r) => r.json()),
+  ]);
+  if (!checks.ok) throw new Error(checks.errors.join(' / '));
+  const wallHeights = wall2 != null && Number.isFinite(wall2) ? { ...WALL_HEIGHTS, 2: wall2 } : WALL_HEIGHTS;
+  const model = buildSceneModel(data, { wallHeights });
+
+  // ---- 歩いた順路（本編ではレール担当の rail から routeSegmentsFromRail(rail) で作る）
+  // ここでは timeline.json の訪問を暗転（transitionIn が 'dip'/'fade'）で区切り、区切りごとに buildRail で経路を作って、
+  // 止まった位置（endAt・standPoint）で切る。暗転でつないだ区間は別の折れ線になり、線が途切れる。
+  const groups = [];
+  for (const v of timeline.visits) { if (!groups.length || v.transitionIn !== 'none') groups.push([]); groups.at(-1).push(v); }
+  const segments = [];
+  for (const g of groups) {
+    const rail = buildRail({ rooms: model.rooms, doors: model.doors, order: g.map((v) => v.room) });
+    for (let pts of routeSegmentsFromRail(rail)) {
+      const last = g.at(-1), target = last.endAt ?? last.standPoint ?? null;
+      if (target) pts = trimPolylineAt(pts, target);
+      segments.push(pts);
+    }
+  }
+  // 開始の姿勢：レールの終点（介護給付費の中ほど）で、全体の中心を向く（route-plan.md・timeline.json）
+  const endVisit = timeline.visits.at(-1);
+  const from = timeline.reveal.from, face = endVisit.faceTarget ?? { x: model.bounds.width / 2, y: model.bounds.height / 2 };
+  const start = { x: from.x, y: from.y, yaw: Math.atan2(face.y - from.y, face.x - from.x) };
+  const T0 = timeline.reveal.start;
+
+  let routeMode = ROUTE_MODES.includes(q.get('route')) ? q.get('route') : REVEAL_DEFAULTS.routeMode;
+  const reduced = q.get('reduced') === '1';
+  const makePlan = () => planReveal({ layout: model.bounds, start, wallHeights: model.wallHeights, route: { segments }, routeMode, reducedMotion: reduced });
+  let plan = makePlan();
+
+  // ---- 舞台（本編と同じ組み立て）
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: still });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.getElementById('stage').appendChild(renderer.domElement);
+  const stage = buildStage(model);
+  const rig = { stage, viewport: { width: innerWidth, height: innerHeight }, fadeEl: document.getElementById('fade') };
+
+  // 順路の線（床の上 3cm の帯。形は reveal.js の純関数、three のオブジェクトはここで作る）
+  const ribbon = buildRouteRibbon(segments, { width: 0.6, y: 0.03 });
+  const routeGeo = new THREE.BufferGeometry();
+  routeGeo.setAttribute('position', new THREE.BufferAttribute(ribbon.positions, 3));
+  const routeMat = new THREE.MeshBasicMaterial({ color: '#d2452b', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+  const routeMesh = new THREE.Mesh(routeGeo, routeMat);
+  routeMesh.name = 'route';
+  routeMesh.renderOrder = 1;
+  stage.root.add(routeMesh);
+
+  // ---- 2D の重ね表示（塗りなし。線とラベル）。ラベルは歩いた順（timeline の route）で現れる
+  const overlayEl = document.getElementById('overlay');
+  const ov = createTreemap2D({ container: overlayEl, layout: { ...model, route: { rooms: timeline.route } }, budget: data, fill: false });
+  overlayEl.hidden = q.get('overlay') === '0';
+  const titleEl = document.getElementById('title');
+  titleEl.innerHTML = `令和8年度 一般会計歳出<small>総額 ${formatYen(data.total)}　1兆円 = 100㎡</small>`;
+  const endEl = document.getElementById('endcard');
+  endEl.textContent = timeline.endCard?.text ?? '';
+
+  const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
+  let u = Math.min(Math.max(Number(q.get('u')) || 0, 0), plan.duration), lastFitKey = '', current = null, camera = null;
+
+  function placeTitle(f) {
+    const m = f.mapRect;
+    if (f.orientation === 'landscape' && m.left > 200) { // 左の帯
+      Object.assign(titleEl.style, { left: '16px', top: `${m.top}px`, width: `${m.left - 32}px`, textAlign: 'left' });
+    } else { // 上の帯
+      Object.assign(titleEl.style, { left: `${m.left}px`, top: `${Math.max(8, m.top - 52)}px`, width: `${m.width}px`, textAlign: 'left' });
+    }
+  }
+
+  function render() {
+    const vp = viewport();
+    rig.viewport = vp;
+    const st = revealState(u, plan, vp);
+    current = st;
+    const fs = completeState(toFrameState(st, T0 + u, GRID_OPACITY));
+    camera = applyState(fs, rig);
+    routeGeo.setDrawRange(0, ribbonDrawCount(ribbon, st.route.draw));
+    routeMat.opacity = st.route.opacity;
+    routeMesh.visible = st.route.opacity > 0;
+    renderer.render(stage.scene, camera);
+    // 重ね表示：画面寸法が変わったときだけ置き直す。進み具合と線の濃さは毎回
+    const key = `${vp.width}x${vp.height}`;
+    if (key !== lastFitKey) { ov.setTransform(st.fit); placeTitle(st.fit); lastFitKey = key; }
+    ov.setProgress(st.overlay.progress);
+    ov.setLineOpacity(st.overlay.lineOpacity);
+    titleEl.style.opacity = String(st.title.opacity);
+    endEl.style.opacity = String(st.endCard.opacity);
+    endEl.setAttribute('aria-hidden', st.endCard.opacity < 0.5 ? 'true' : 'false');
+    seekEl.value = String(Math.round(u * 100));
+    tvEl.textContent = `${u.toFixed(2)} s`;
+    phEl.textContent = PHASE_NAMES[st.phase] ?? st.phase;
+    return st;
+  }
+
+  // ---- 操作
+  const seekEl = document.getElementById('seek'), tvEl = document.getElementById('tv'), phEl = document.getElementById('ph');
+  const playEl = document.getElementById('play'), routeEl = document.getElementById('route');
+  seekEl.max = String(Math.round(plan.duration * 100));
+  routeEl.value = routeMode;
+  let playing = false, lastNow = 0;
+  const setPlaying = (on) => {
+    playing = on && !still;
+    playEl.textContent = playing ? '❚❚' : '▶';
+    playEl.setAttribute('aria-label', playing ? '一時停止' : '再生');
+    if (playing) { if (u >= plan.duration) u = 0; lastNow = performance.now(); requestAnimationFrame(tick); }
+  };
+  function tick(now) {
+    if (!playing) return;
+    u = Math.min(plan.duration, u + (now - lastNow) / 1000); lastNow = now;
+    render();
+    if (u >= plan.duration) setPlaying(false); else requestAnimationFrame(tick);
+  }
+  playEl.addEventListener('click', () => setPlaying(!playing));
+  seekEl.addEventListener('input', () => { u = seekEl.value / 100; render(); });
+  routeEl.addEventListener('change', () => { routeMode = routeEl.value; plan = makePlan(); render(); });
+  window.addEventListener('resize', () => {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    render();
+  });
+
+  // ---- 検査（Playwright から呼ぶ）
+  const v = new THREE.Vector3();
+  const toScreen = (x, h, z) => { v.set(x, h, z).project(camera); return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight]; };
+  /** 数値の一致判定（reveal.md 8.1 の A1・A2・A5）。今の u で調べる */
+  function check() {
+    const f = current.fit;
+    let floor = 0, top = 0, svg = 0;
+    const host = ov.svg.getBoundingClientRect();
+    for (const r of model.rooms) {
+      const h = model.wallHeights[r.depth] ?? 6;
+      for (const [x, y] of [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]]) {
+        const [ex, ey] = worldToScreen(x, y, f);
+        const [fx, fy] = toScreen(x, 0, y), [wx, wy] = toScreen(x, h, y);
+        floor = Math.max(floor, Math.hypot(fx - ex, fy - ey)); top = Math.max(top, Math.hypot(wx - ex, wy - ey));
+      }
+      const el = ov.rectOf(r.id);
+      if (el) {
+        const b = el.getBoundingClientRect();
+        const [ax, ay] = worldToScreen(r.x0, r.y0, f), [bx, by] = worldToScreen(r.x1, r.y1, f);
+        svg = Math.max(svg, Math.abs(b.left - host.left - ax), Math.abs(b.top - host.top - ay), Math.abs(b.right - host.left - bx), Math.abs(b.bottom - host.top - by));
+      }
+    }
+    return { u, phase: current.phase, kind: current.camera.kind, rooms: model.rooms.length, floorErrPx: floor, wallTopErrPx: top, svgErrPx: svg, switchFovDeg: current.switch.fovDeg, switchJumpPx: current.switch.jumpPx };
+  }
+  /** 画素の判定（reveal.md 8.2 の B1）。キャンバスの各区切り線（壁）の中点で、線に直交する向きに画素を走査し、
+   *  壁の上面の明るい帯の中心を求めて、worldToScreen の位置と比べる（デバイス px）。外周の壁は空と接するので除く。 */
+  function pixelCheck({ half = 7, minLen = 4 } = {}) {
+    render();
+    const gl = renderer.getContext();
+    const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, dpr = W / innerWidth;
+    const buf = new Uint8Array(W * H * 4);
+    gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    const lum = (px, py) => { const i = ((H - 1 - py) * W + px) * 4; return 0.2126 * buf[i] + 0.7152 * buf[i + 1] + 0.0722 * buf[i + 2]; };
+    const f = current.fit, out = [];
+    const pieces = renderPieces(model);
+    const parallel = (p, c) => pieces.some((o) => o !== p && o.axis === p.axis && Math.abs(o.fixed - p.fixed) * f.s * dpr < half + 2 && o.fixed !== p.fixed && c >= o.a && c <= o.b);
+    for (const p of pieces) {
+      if (p.b - p.a < minLen) continue;
+      if (p.fixed < 1e-6 || Math.abs(p.fixed - model.bounds.width) < 1e-6 || Math.abs(p.fixed - model.bounds.height) < 1e-6) continue;
+      const c = (p.a + p.b) / 2;
+      if (parallel(p, c)) continue;
+      const [sx, sy] = p.axis === 'x' ? worldToScreen(c, p.fixed, f) : worldToScreen(p.fixed, c, f);
+      const ex = (p.axis === 'x' ? sy : sx) * dpr;        // 期待する帯の中心（デバイス px、画素の中心は +0.5）
+      const along = Math.round((p.axis === 'x' ? sx : sy) * dpr);
+      const k0 = Math.round(ex) - half, k1 = Math.round(ex) + half;
+      const samp = []; for (let k = k0; k <= k1; k++) samp.push(p.axis === 'x' ? lum(along, k) : lum(k, along));
+      // 帯のモデル：左の床 L0 | 幅 bw の壁の上面 Lw | 右の床 L1。各画素の値 = 面積の割合で混ぜた明るさ（アンチエイリアス）。
+      // 中心 c を 0.01px 刻みで動かし、(L0, Lw, L1) は c ごとに最小二乗で解いて、二乗誤差が最小の c を帯の中心とする。
+      // 床の色が左右で違っても偏らない（両端の直線を基準にする方法は、明るい側へ偏る）。
+      const bw = model.wallThickness * f.s * dpr;
+      const ov1 = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
+      let best = null;
+      for (let c = ex - half + 2; c <= ex + half - 2; c += 0.01) {
+        const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], B = [0, 0, 0], rows = [];
+        samp.forEach((L, i) => {
+          const x0 = k0 + i, x1 = x0 + 1;
+          const r = [ov1(x0, x1, -1e9, c - bw / 2), ov1(x0, x1, c - bw / 2, c + bw / 2), ov1(x0, x1, c + bw / 2, 1e9)];
+          rows.push([r, L]);
+          for (let a = 0; a < 3; a++) { B[a] += r[a] * L; for (let b2 = 0; b2 < 3; b2++) A[a][b2] += r[a] * r[b2]; }
+        });
+        const det3 = (M) => M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+        const D = det3(A); if (Math.abs(D) < 1e-9) continue;
+        const sol = [0, 1, 2].map((j) => det3(A.map((row, a) => row.map((val, b2) => (b2 === j ? B[a] : val)))) / D);
+        const sse = rows.reduce((s, [r, L]) => s + (r[0] * sol[0] + r[1] * sol[1] + r[2] * sol[2] - L) ** 2, 0);
+        if (!best || sse < best.sse) best = { c, sse, sol };
+      }
+      const contrast = best ? best.sol[1] - Math.max(best.sol[0], best.sol[2]) : 0;
+      if (!best || contrast < 8) { out.push({ id: p.ids[0], level: p.level, skipped: 'no-band', contrast }); continue; }
+      out.push({ id: p.ids[0], level: p.level, axis: p.axis, along, k0, k1, expected: ex, found: best.c, err: best.c - ex, contrast: Math.round(contrast), rms: Math.sqrt(best.sse / samp.length) });
+    }
+    const ok = out.filter((o) => o.err != null);
+    const errs = ok.map((o) => Math.abs(o.err)).sort((a, b) => a - b);
+    return { dpr, measured: ok.length, skipped: out.length - ok.length, maxErr: errs.at(-1) ?? null, medianErr: errs[errs.length >> 1] ?? null,
+      probes: ok.map(({ id, axis, along, k0, k1, expected, found }) => ({ id, axis, along, k0, k1, expected, found })),
+      worst: ok.slice().sort((a, b) => Math.abs(b.err) - Math.abs(a.err)).slice(0, 5) };
+  }
+
+  window.__dev = {
+    seek(t) { u = Math.min(Math.max(Number(t) || 0, 0), plan.duration); return render(); },
+    state: () => current, check, pixelCheck,
+    setRouteMode(m) { routeMode = m; routeEl.value = m; plan = makePlan(); return render(); },
+    setOverlay(on) { overlayEl.hidden = !on; },
+    get duration() { return plan.duration; },
+    model, plan: () => plan, segments, ribbon, ov, renderer, stage, THREE, T0,
+  };
+  render();
+  document.body.dataset.ready = '1';
+  if (q.get('play') === '1') setPlaying(true);
+}
+
+main().catch((err) => {
+  console.error(err);
+  statusEl.textContent = `表示できませんでした：${err.message}`;
+  document.body.dataset.error = '1';
+});
+</script>
+</body>
+</html>

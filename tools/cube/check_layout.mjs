@@ -1,4 +1,4 @@
-// 3Dツリーマップ（docs/cube/js/layout3d.js）の検査。ブラウザなしで動く。
+// 3Dツリーマップ（docs/js/layout3d.js）の検査。ブラウザなしで動く。
 // 使い方: node tools/cube/check_layout.mjs [--minOku 500] [--json]
 // 調べること：
 //   1. 部屋（外側の箱）の体積の合計 = 総額 × 0.1㎥/億円、全体が一辺 E の立方体
@@ -16,7 +16,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { buildRooms } from '../../docs/cube/js/layout3d.js';
+import { buildRooms } from '../../docs/js/layout3d.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');

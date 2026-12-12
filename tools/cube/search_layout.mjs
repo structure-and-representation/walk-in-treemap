@@ -2,12 +2,12 @@
 // 1) layout3d.js の searchFrames（見積もりで枝を刈る深さ優先）で候補を集め、
 // 2) 上位を実際に部屋まで詰めて点数をつけ、
 // 3) よいものから「区分を1つ別の塊へ移す／2つの区分を入れ替える／切る順番を変える」を、実際に詰めた点数が下がるあいだ繰り返す。
-// 結果を docs/cube/js/layout3d.js の FRAME_HINT に書く（--write）。
+// 結果を docs/js/layout3d.js の FRAME_HINT に書く（--write）。
 // 使い方: node tools/cube/search_layout.mjs [--budget 1.5e5] [--starts 4] [--write]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { prepare, pickFrame, finishLayout, roomMetrics, frameFromHint, __internal } from '../../docs/cube/js/layout3d.js';
+import { prepare, pickFrame, finishLayout, roomMetrics, frameFromHint, __internal } from '../../docs/js/layout3d.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -92,7 +92,7 @@ console.log(JSON.stringify({ worst: +m.worstAspect.toFixed(2), worstRoom: m.wors
 const text = JSON.stringify(hint);
 console.log(text);
 if (args.includes('--write')) {
-  const p = resolve(root, 'docs/cube/js/layout3d.js');
+  const p = resolve(root, 'docs/js/layout3d.js');
   const src = readFileSync(p, 'utf8');
   const out = src.replace(/export const FRAME_HINT = [^\n]*;\n/, `export const FRAME_HINT = ${text};\n`);
   if (out === src && !src.includes(text)) throw new Error('FRAME_HINT が見つからない');

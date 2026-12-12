@@ -1,7 +1,7 @@
 # 字幕の原稿（推奨案A「大広間に時間を使う」）
 
 - 作成：2026-12-12（計画担当 SubAgent）
-- 順路と秒数の根拠：`notes/route-plan.md`。字幕の定義（本文・出典ノード・結びつける出来事）は `notes/tools/plans.mjs` にあり、表の秒数は `node notes/tools/route-plan.mjs` が計算して書き換える。実装用の同じ内容は `docs/data/timeline.json` の `subtitles`。
+- 順路と秒数の根拠：`notes/route-plan.md`。字幕の定義（本文・出典ノード・結びつける出来事）は `notes/tools/plans.mjs` にあり、表の秒数は `node notes/tools/route-plan.mjs` が計算して書き換える。実装用の同じ内容は `docs/flat/data/timeline.json` の `subtitles`。
 - 金額の書式（`notes/decisions.md`）：1兆円以上は「39.1兆円」（兆円、小数1桁）、1兆円未満は「5,108億円」（億円、3桁ごとのカンマ）。値はすべて `data/budget.json` から引き、スクリプトで照合している（表の右端の列）。
 
 ## 語り口の方針

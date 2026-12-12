@@ -1,6 +1,6 @@
 # 種明かし：組み込み方
 
-> **2026-12-12 統合担当より**：本編（`docs/js/main.js`）に組み込み済み。時間割は統合で調整した（R1 2.5–6.0 で 20m まで、R2 6.0–15.0、R2h 15.0–15.4、R3 15.4–18.0、線を描く 8.5–13.5 など。全体 32秒は同じ）。
+> **2026-12-12 統合担当より**：本編（`docs/flat/js/main.js`）に組み込み済み。時間割は統合で調整した（R1 2.5–6.0 で 20m まで、R2 6.0–15.0、R2h 15.0–15.4、R3 15.4–18.0、線を描く 8.5–13.5 など。全体 32秒は同じ）。
 > 正は `REVEAL_DEFAULTS` と `notes/playthrough-report.md` 3章。下の1章の表は組み込み前の値。5章の依頼1・2 は対応済み（`setLineOpacity`、FrameState の `reveal`・`text3d`）。
 > 本編の余白は下を 128px にした（字幕と操作部のため）。終わりの画面は幕で覆わず、余白に表題・縮尺・出典・「もう一度」を置いた。
 
@@ -8,9 +8,9 @@
 
 | ファイル | 役割 |
 |---|---|
-| `docs/js/camera/reveal.js` | 純関数（three・DOM なし）。`planReveal` → `revealState(u, plan, viewport)` → `toFrameState(st, t)`。順路の線の形（`routeSegmentsFromRail`、`buildRouteRibbon`、`ribbonDrawCount`） |
-| `docs/js/camera/reveal.test.mjs` | `node docs/js/camera/reveal.test.mjs`（242項目、約2秒） |
-| `docs/dev/reveal.html` | 確認ページ。本編の場面モデル・舞台（`data.js`・`model.js`・`stage.js`・`apply.js`・`views.js`）を読み込むだけで、種明かしだけを再生する |
+| `docs/flat/js/camera/reveal.js` | 純関数（three・DOM なし）。`planReveal` → `revealState(u, plan, viewport)` → `toFrameState(st, t)`。順路の線の形（`routeSegmentsFromRail`、`buildRouteRibbon`、`ribbonDrawCount`） |
+| `docs/flat/js/camera/reveal.test.mjs` | `node docs/flat/js/camera/reveal.test.mjs`（242項目、約2秒） |
+| `docs/flat/dev/reveal.html` | 確認ページ。本編の場面モデル・舞台（`data.js`・`model.js`・`stage.js`・`apply.js`・`views.js`）を読み込むだけで、種明かしだけを再生する |
 | `notes/screens/reveal-capture.py` | 確認ページの一覧画像と一致判定（数値・画素）。`docs/` を :8767 で配信して実行 |
 
 ## 1. 時間割（u = 種明かし開始 T0 からの秒）
@@ -107,7 +107,7 @@ ov.svg.querySelector('.t2d-lines').style.opacity = s.reveal.overlay.lineOpacity;
 
 ## 4. 確かめたこと
 
-`node docs/js/camera/reveal.test.mjs`（内訳の壁 2.5m と 1.1m の両方、7つの画面寸法）：
+`node docs/flat/js/camera/reveal.test.mjs`（内訳の壁 2.5m と 1.1m の両方、7つの画面寸法）：
 - 決定性、区間の境目で位置・向き・画角が跳ばない（1e-7 秒の前後で差 < 1e-5）、1/240 秒刻みの変化の上限。
 - 最後のフレーム：105区画すべての四隅（床と壁の上端）を three.js r187 で投影して `worldToScreen` と比べ、最大 5e-13px（1280×720、1920×1080、390×844 ほか）。
 - 平面化の間、床の四隅は最大 3e-11px（ラベルを静的に置ける）。切り替えの直前の壁の上端は上の表のとおり（≤ 0.4px）。

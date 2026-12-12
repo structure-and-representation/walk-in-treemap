@@ -1,14 +1,14 @@
 # 2D 重ね表示と画面への収め方：組み込み方
 
 作成：2026-12-12。対象：統合担当。設計の根拠は `notes/reveal.md`（4章・5章・7章・8章）。
-この部品は `docs/js/camera/fit.js`、`docs/js/overlay/treemap2d.js` の2つ。どちらも three.js に依存せず、`docs/js/` 直下のファイルには触れていない。
+この部品は `docs/flat/js/camera/fit.js`、`docs/flat/js/overlay/treemap2d.js` の2つ。どちらも three.js に依存せず、`docs/flat/js/` 直下のファイルには触れていない。
 
 | ファイル | 役割 |
 |---|---|
-| `docs/js/camera/fit.js` | 純関数。レイアウト（m）→ 画面（px）の変換 `fitTransform()`、同じ見え方になる真上の正射カメラの値、画角から高さを出す式 |
-| `docs/js/overlay/treemap2d.js` | SVG の2Dツリーマップ。線・区分名・費目名と金額・出典リンク。`setProgress(p)` でラベルが順路の順に現れる |
-| `docs/js/camera/fit.test.mjs` | `node docs/js/camera/fit.test.mjs`。四隅の収まり、縦横比、自前の投影式との一致（0.5px 以内）、three.js r187 との照合 |
-| `docs/dev/treemap2d.html` | 確認ページ（塗りあり、スライダーで `setProgress`）。`docs/dev/data/` に `recommended.json` と `budget.json` の写しを置いている（確認ページ用。本体は使わない） |
+| `docs/flat/js/camera/fit.js` | 純関数。レイアウト（m）→ 画面（px）の変換 `fitTransform()`、同じ見え方になる真上の正射カメラの値、画角から高さを出す式 |
+| `docs/flat/js/overlay/treemap2d.js` | SVG の2Dツリーマップ。線・区分名・費目名と金額・出典リンク。`setProgress(p)` でラベルが順路の順に現れる |
+| `docs/flat/js/camera/fit.test.mjs` | `node docs/flat/js/camera/fit.test.mjs`。四隅の収まり、縦横比、自前の投影式との一致（0.5px 以内）、three.js r187 との照合 |
+| `docs/flat/dev/treemap2d.html` | 確認ページ（塗りあり、スライダーで `setProgress`）。`docs/flat/dev/data/` に `recommended.json` と `budget.json` の写しを置いている（確認ページ用。本体は使わない） |
 | `notes/screens/capture-treemap2d.py` | 確認ページのスクリーンショットと数値検査（`docs/` を :8766 で配信して実行） |
 
 ## 1. 変換を1つにそろえる（いちばん大事）
@@ -111,7 +111,7 @@ ov.setProgress(p);        // 0〜1
 ## 6. 確認コマンド
 
 ```sh
-node docs/js/camera/fit.test.mjs                       # 変換の検証
+node docs/flat/js/camera/fit.test.mjs                       # 変換の検証
 cd docs && python3 -m http.server 8766 &               # 別のシェルで配信
 python3 notes/screens/capture-treemap2d.py             # スクリーンショット（notes/screens/treemap2d-*.png）と数値検査
 # 確認ページ: http://localhost:8766/dev/treemap2d.html   ?p=0.5（進み具合） ?fill=0（塗りなし）

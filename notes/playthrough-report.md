@@ -22,14 +22,14 @@
 | 余白（`fitTransform` の insets）：上24・右16・**下128**・左16＋セーフエリア（`env(safe-area-inset-*)` を測って足す）。3D・重ね表示・判定で同じ値 | 済 | — | 済（字幕 T18 が地図にかからない） |
 | **依頼1** `treemap2d.js` に `setLineOpacity(o)`／`getLineOpacity()`。描き直し（`setTransform`）でも濃さを保つ。確認ページもこれに置き換えた | 済 | 確認ページの一致判定 | — |
 | **依頼2** FrameState に `reveal`（phase・u・route・overlay・title・endCard）と `text3d: { opacity }` を正式に追加（`views.js` の既定値、`architecture.md` 4章） | 済 | — | — |
-| **依頼3** `treemap2d.js` の金額の書式を `docs/js/format.js` の `formatYen` に一本化（`treemap2d.js` からは互換のため再 export） | 済 | 書式の確認（1,700億円・1.0兆円・122.3兆円など） | 済 |
+| **依頼3** `treemap2d.js` の金額の書式を `docs/lib/format.js` の `formatYen` に一本化（`treemap2d.js` からは互換のため再 export） | 済 | 書式の確認（1,700億円・1.0兆円・122.3兆円など） | 済 |
 | 3D の文字の濃さの口：`FrameState.text3d.opacity`（種明かしの 14.5〜16秒で 1→0）。`applyState` は `rig.text3d.setOpacity()` があれば呼ぶ（text/ の `createLabels` の戻り値を `rig.text3d` に置けばつながる。文字そのものは未接続） | 済 | — | — |
 | **種明かしの時間配分**（`reveal.js` の `REVEAL_DEFAULTS`。3章） | 済 | `reveal.test.mjs` 242/242 | 済 |
 | **経済協力費の角**：レールの角の設定を `relaxedYaw`（窓 1m＋5m、歩行中 15°/s）に（`notes/tools/lib.mjs` → `timeline.json` を再生成） | 済 | 止まる角 0、戸口の向き（下記） | 済（0:10〜0:20） |
 | **人影**（`crowd.js`・`config.js`）：経路からの下限 1.2→2.2m、置けない小部屋の下限 0.9→2.0m、止まって見回す点から 7m（置けなければ 4.2m）、歩く間のカメラの正面の扇（±45°）の 4.5m 以内に置かない | 済 | 経路からの最小 2.19m、127人 | 済 |
 | **金額の食い違い**：「いまいる部屋」の金額を `budget.json` の値で出す（中小企業対策費 1,700億円） | 済 | — | — |
 | **少子化対策費の見回し**：止まる位置を部屋の中ほど（北の壁まで 6.0m）から北寄り（`rel [0.5, 0.1]`、壁の中心線まで 1.2m）へ（`plans.mjs` → 再生成） | 済 | 壁との距離 1.06m | 済（2:55〜3:05） |
-| **動きを減らす設定**：歩行は代表の静止画（約5秒ごと、各枠の終わりの姿勢）を 0.3＋0.3秒の溶暗でつなぐ（`docs/js/reduced.js`）。種明かしは `reveal.js` の `reducedMotion`（R0 のあと暗転して最後の画へ）。システムの設定の変化にも追従。`&reduced=1|0` で上書き | 済 | 見えている間に姿勢が動かない（0.05秒刻みで差 0） | 済（`playthrough-pc-reduced.png`） |
+| **動きを減らす設定**：歩行は代表の静止画（約5秒ごと、各枠の終わりの姿勢）を 0.3＋0.3秒の溶暗でつなぐ（`docs/flat/js/reduced.js`）。種明かしは `reveal.js` の `reducedMotion`（R0 のあと暗転して最後の画へ）。システムの設定の変化にも追従。`&reduced=1|0` で上書き | 済 | 見えている間に姿勢が動かない（0.05秒刻みで差 0） | 済（`playthrough-pc-reduced.png`） |
 | 字幕の箱を独立した層に（`index.html` の `.wit-caption { will-change: transform }`）。スマホで直前の字幕によって下端1行の画素が変わり、決定性の検査に落ちていた | 済 | 決定性（スマホ） | — |
 | `tools/playthrough.py`：既定の時刻を「順路 5秒ごと＋種明かし 2秒ごと、終わりの画面まで」に。`--align`（最後の画の一致判定）、`--dpr`、決定性の時刻に種明かしを追加 | 済 | — | — |
 
@@ -44,7 +44,7 @@
 | 1280×720 DPR1 | 2.5e-13px | 5.8e-5px | 0.11px（39本） | **0.44px**（39本） |
 | 390×844 DPR2 | 2.3e-13px | 4.6e-5px | 0.09px（38本） | **0.20px**（38本） |
 
-- `node docs/js/camera/railPath.test.mjs` 全項目 PASS、`node docs/js/camera/reveal.test.mjs` 242/242、`node docs/js/camera/fit.test.mjs` 3780項目、`node notes/tools/route-plan.mjs --check` OK、`node tools/check_layout.mjs` 全戸口 OK。
+- `node docs/flat/js/camera/railPath.test.mjs` 全項目 PASS、`node docs/flat/js/camera/reveal.test.mjs` 242/242、`node docs/flat/js/camera/fit.test.mjs` 3780項目、`node notes/tools/route-plan.mjs --check` OK、`node tools/check_layout.mjs` 全戸口 OK。
 - `python3 notes/screens/reveal-capture.py`（確認ページ、新しい時間割）：一致・決定性とも OK（SVG vs 3D 0.20px）。
 
 ## 3. 種明かしの時間配分（`REVEAL_DEFAULTS`。全体 32秒のまま）
@@ -106,12 +106,12 @@
 
 ## 7. 他の担当の部品に入れた変更
 
-- `docs/js/camera/reveal.js`（種明かし）：`REVEAL_DEFAULTS` の時刻・高さ・霧、`craneWarp`（`monotoneCubic` を export）、`flattenPow`、`text3dFade`、`toFrameState` に `text3d`。テストはそのまま（変更なし）で 242/242。
-- `docs/js/overlay/treemap2d.js`（重ね表示）：`setLineOpacity`／`getLineOpacity`、`formatYen` を format.js から、色の関数に3つ目の引数（部屋）。
-- `docs/js/camera/rail.js`：`buildFilm` の戻り値に `rails`（区間ごとの buildRail の結果。検証用）を足しただけ。
-- `docs/dev/reveal.html`：線の濃さを `setLineOpacity` で。`notes/screens/reveal-capture.py`：撮る時刻を新しい時間割に。
+- `docs/flat/js/camera/reveal.js`（種明かし）：`REVEAL_DEFAULTS` の時刻・高さ・霧、`craneWarp`（`monotoneCubic` を export）、`flattenPow`、`text3dFade`、`toFrameState` に `text3d`。テストはそのまま（変更なし）で 242/242。
+- `docs/flat/js/overlay/treemap2d.js`（重ね表示）：`setLineOpacity`／`getLineOpacity`、`formatYen` を format.js から、色の関数に3つ目の引数（部屋）。
+- `docs/flat/js/camera/rail.js`：`buildFilm` の戻り値に `rails`（区間ごとの buildRail の結果。検証用）を足しただけ。
+- `docs/flat/dev/reveal.html`：線の濃さを `setLineOpacity` で。`notes/screens/reveal-capture.py`：撮る時刻を新しい時間割に。
 - `notes/tools/plans.mjs`（REVEAL、少子化対策費の stopAt）、`notes/tools/lib.mjs`（角の設定）→ `route-plan.mjs` で `timeline.json`・`route-plan.md`・`script.md` を再生成。
-- 申し送り（text/ の担当）：`docs/js/text/layout.js` は `formatYen(sec.value)` で場面モデルの値（内訳の合計）を使っているので、中小企業対策費が「1,699億円」になる。`budget.json` の値に揃えること（`treemap2d.js` と同じ扱い）。
+- 申し送り（text/ の担当）：`docs/flat/js/text/layout.js` は `formatYen(sec.value)` で場面モデルの値（内訳の合計）を使っているので、中小企業対策費が「1,699億円」になる。`budget.json` の値に揃えること（`treemap2d.js` と同じ扱い）。
 - `ui/` の部品は変更していない（字幕の層の指定は `index.html` 側に書いた）。
 
 ## 8. 動かし方
@@ -121,6 +121,6 @@ python3 -m http.server 8765 --directory docs &
 python3 tools/playthrough.py --checks --align                 # 通し（PC）＋決定性・壁との距離・最後の画の一致
 python3 tools/playthrough.py --mobile --checks                # スマホ
 python3 tools/playthrough.py --query "&reduced=1" --name playthrough-pc-reduced --times 6 7.8 12.6 216.4 219.1 226 245
-node docs/js/camera/railPath.test.mjs && node docs/js/camera/reveal.test.mjs && node docs/js/camera/fit.test.mjs
+node docs/flat/js/camera/railPath.test.mjs && node docs/flat/js/camera/reveal.test.mjs && node docs/flat/js/camera/fit.test.mjs
 node notes/tools/route-plan.mjs --check && node tools/check_layout.mjs
 ```

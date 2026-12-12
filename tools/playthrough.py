@@ -84,7 +84,7 @@ def contact_sheet(frames, cols, thumb_w, title):
 
 
 def fit_band(samp, k0, bw, ex, half=7):
-    """docs/js/revealChecks.js の pixelCheck と同じ帯のモデル（床 | 幅 bw の線 | 床）で、線の中心を求める（デバイス px）。"""
+    """docs/flat/js/revealChecks.js の pixelCheck と同じ帯のモデル（床 | 幅 bw の線 | 床）で、線の中心を求める（デバイス px）。"""
     def ov(a0, a1, b0, b1):
         return max(0.0, min(a1, b1) - max(a0, b0))
     det = lambda M: M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1]) - M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0]) + M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0])
@@ -132,7 +132,7 @@ def align_check(page, t):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="http://localhost:8765/")
+    ap.add_argument("--base", default="http://localhost:8765/flat/")
     ap.add_argument("--step", type=float, default=5.0)
     ap.add_argument("--from", dest="t_from", type=float, default=0.0)
     ap.add_argument("--to", dest="t_to", type=float, default=None, help="既定は終わり（終わりの画面まで）")

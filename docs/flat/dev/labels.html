@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>確認用：3D空間の文字（壁・床・くぼみ）</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #dce9f4; font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; }
+    #stage { position: fixed; inset: 0; }
+    #stage canvas { display: block; width: 100%; height: 100%; }
+    #info { position: fixed; left: 8px; top: 8px; margin: 0; padding: 4px 8px; border-radius: 4px; background: rgba(255,255,255,.85); font-size: 12px; color: #222; max-width: 90vw; }
+    body.nohud #info { display: none; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../../vendor/three/three.module.js",
+      "d3-hierarchy": "../../vendor/d3-hierarchy/d3-hierarchy.mjs",
+      "troika-three-text": "../../vendor/troika/troika-three-text.esm.js",
+      "troika-three-utils": "../../vendor/troika/troika-three-utils.esm.js",
+      "troika-worker-utils": "../../vendor/troika/troika-worker-utils.esm.js",
+      "webgl-sdf-generator": "../../vendor/troika/webgl-sdf-generator.min.js",
+      "bidi-js": "../../vendor/troika/bidi.min.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+  <p id="info">読み込み中…</p>
+  <script type="module">
+    // URL: ?room=ID（順路の部屋に入った位置の目線） | ?view=top | ?x=&y=&yaw=（度、2Dの方位）&pitch=（度）
+    //      &wall2=1.1（2階層目の壁の高さ）&opacity=0..1 &fov=度 &hud=0 &labels=0（文字なし） &still=1
+    import * as THREE from 'three';
+    import { loadBudget } from '../js/data.js';
+    import { buildSceneModel } from '../js/model.js';
+    import { buildStage } from '../js/stage.js';
+    import { applyState } from '../js/apply.js';
+    import { completeState, eyeState, topState } from '../js/views.js';
+    import { WALL_HEIGHTS, MAX_PIXEL_RATIO } from '../js/config.js';
+    import { createLabels } from '../js/text/labels.js';
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('hud') === '0') document.body.classList.add('nohud');
+    const info = document.getElementById('info');
+    const wall2 = params.has('wall2') ? Number(params.get('wall2')) : 1.1;
+    window.__labelsPage = {};
+
+    async function main() {
+      const { data, checks } = await loadBudget();
+      if (!checks.ok) throw new Error('データの検算に失敗');
+      const model = buildSceneModel(data, { wallHeights: { ...WALL_HEIGHTS, 2: wall2 } });
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: params.get('still') === '1' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+      renderer.setSize(innerWidth, innerHeight);
+      document.getElementById('stage').appendChild(renderer.domElement);
+      const stage = buildStage(model);
+
+      let timeline = null;
+      try { timeline = await (await fetch(new URL('../data/timeline.json', import.meta.url))).json(); } catch { /* なくてよい */ }
+      const labels = createLabels(model, { priorityRooms: timeline?.route ?? [] });
+      if (params.get('labels') !== '0') stage.root.add(labels.group);
+      await labels.ready;
+      if (params.has('opacity')) labels.setOpacity(Number(params.get('opacity')));
+
+      const rig = { stage, viewport: { width: innerWidth, height: innerHeight } };
+      const stateFor = (roomId) => {
+        const vp = { width: innerWidth, height: innerHeight };
+        if (params.get('view') === 'top') return topState(model, vp);
+        const s = eyeState(model, roomId ?? model.route.rooms[0], vp);
+        if (!s) throw new Error(`部屋「${roomId}」が見つかりません`);
+        const c = s.camera;
+        if (params.has('x')) c.position = [Number(params.get('x')), 1.6, Number(params.get('y'))];
+        if (params.has('yaw')) c.yaw = (Number(params.get('yaw')) * Math.PI) / 180;
+        if (params.has('pitch')) c.pitch = (Number(params.get('pitch')) * Math.PI) / 180;
+        // 縦長の画面：横の画角が狭くなりすぎないよう、縦の画角を広げる（本編ではレールの担当が決める）
+        const aspect = vp.width / vp.height;
+        c.fov = params.has('fov') ? Number(params.get('fov')) : aspect < 1 ? Math.min(90, (2 * Math.atan(Math.tan((65 * Math.PI) / 360) / aspect) * 180) / Math.PI) : 60;
+        return completeState(s);
+      };
+      const render = (roomId) => {
+        rig.viewport = { width: innerWidth, height: innerHeight };
+        const s = stateFor(roomId);
+        const cam = applyState(s, rig);
+        renderer.render(stage.scene, cam);
+        info.textContent = `${s.roomId ?? '俯瞰'}　位置 ${s.camera.position.map((v) => v.toFixed(1)).join(', ')}　文字 ${labels.specs.length} 個`;
+        return s;
+      };
+      window.__labelsPage = { model, labels, stage, renderer, render, THREE, requests: () => performance.getEntriesByType('resource').map((r) => r.name) };
+      render(params.get('room'));
+      addEventListener('resize', () => render(params.get('room')));
+      document.body.dataset.ready = '1';
+    }
+    main().catch((e) => { console.error(e); info.textContent = `表示できませんでした：${e.message}`; document.body.dataset.error = '1'; });
+  </script>
+</body>
+</html>

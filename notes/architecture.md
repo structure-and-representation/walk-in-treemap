@@ -40,7 +40,7 @@ data/budget.json ──cp──▶ docs/data/budget.json
 
 ## 3. 場面モデル（SceneModel）
 
-`buildSceneModel(data, { order?, layout?, wallHeights? })`（`docs/js/model.js`）の戻り値。JSON にできる（関数を含まない）。
+`buildSceneModel(data, { order?, layout?, wallHeights? })`（`docs/flat/js/model.js`）の戻り値。JSON にできる（関数を含まない）。
 
 ```js
 SceneModel = {
@@ -123,7 +123,7 @@ SceneModel = {
 
 ## 4. 状態（FrameState）
 
-`docs/js/views.js`。`completeState(partial)` が既定値を補う。差し込む側は変えたい項目だけ返せばよい。
+`docs/flat/js/views.js`。`completeState(partial)` が既定値を補う。差し込む側は変えたい項目だけ返せばよい。
 
 ```js
 FrameState = {
@@ -209,7 +209,7 @@ Director = {
 
 | ファイル | 持ち主 |
 |---|---|
-| `docs/index.html`, `docs/js/*.js`（直下）, `docs/data/budget.json`, `notes/architecture.md`, `notes/test-hooks.md`, `notes/screens/` | 統合担当 |
-| `docs/js/camera/`, `docs/js/ui/`, `docs/js/overlay/`, `docs/css/`, `docs/dev/`, `docs/data/timeline.json` | それぞれの機能の担当 |
+| `docs/flat/index.html`, `docs/flat/js/*.js`（直下）, `docs/data/budget.json`, `notes/architecture.md`, `notes/test-hooks.md`, `notes/screens/` | 統合担当 |
+| `docs/flat/js/camera/`, `docs/flat/js/ui/`, `docs/flat/js/overlay/`, `docs/flat/css/`, `docs/flat/dev/`, `docs/flat/data/timeline.json` | それぞれの機能の担当 |
 
-`docs/js/layoutWalk.js` は `spike/layout.mjs` の写しで、以後はこちらが正本（spike は凍結）。
+`docs/flat/js/layoutWalk.js` は `spike/layout.mjs` の写しで、以後はこちらが正本（spike は凍結）。

@@ -1,15 +1,15 @@
 // 3D空間に実際に出す文字列が、すべてフォントに入っているか確かめる（入っていないと troika が外部の CDN へ取りに行く）。
-// 場面モデルを作り、docs/js/text/layout.js が決めた全ラベルの文字列と、費目名・金額の書式を調べる。
+// 場面モデルを作り、docs/flat/js/text/layout.js が決めた全ラベルの文字列と、費目名・金額の書式を調べる。
 // 使い方: node tools/font/check-labels.mjs   （足りない文字があれば exit 1）
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const { buildSceneModel } = await import(resolve(root, 'docs/js/model.js'));
-const { layoutLabels } = await import(resolve(root, 'docs/js/text/layout.js'));
-const { formatYen } = await import(resolve(root, 'docs/js/format.js'));
-const { FONT_CHARS } = await import(resolve(root, 'docs/js/text/metrics.js'));
+const { buildSceneModel } = await import(resolve(root, 'docs/flat/js/model.js'));
+const { layoutLabels } = await import(resolve(root, 'docs/flat/js/text/layout.js'));
+const { formatYen } = await import(resolve(root, 'docs/lib/format.js'));
+const { FONT_CHARS } = await import(resolve(root, 'docs/flat/js/text/metrics.js'));
 
 const data = JSON.parse(readFileSync(resolve(root, 'data/budget.json'), 'utf8'));
 const model = buildSceneModel(data);

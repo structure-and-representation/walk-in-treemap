@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>treemap2d 確認ページ</title>
+<style>
+  :root { --bg:#faf8f3; --ink:#2b2f3a; --line:#b4afa3; --sub:#6b7080; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",Meiryo,sans-serif; }
+  body { overflow:hidden; }
+  /* 画面全体が fitTransform の viewport。SVG は左上に置く */
+  #stage { position:absolute; inset:0; }
+  #title { position:absolute; left:16px; right:16px; top:0; height:24px; display:flex; align-items:center;
+    justify-content:space-between; gap:8px; font-size:12px; color:var(--sub); white-space:nowrap; }
+  #title b { color:var(--ink); font-weight:700; }
+  #title .l { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  #title .r { flex:none; }
+  #bar { position:absolute; left:16px; right:16px; bottom:10px; height:52px; display:flex; align-items:center; gap:14px; }
+  #bar label.fill { display:flex; align-items:center; gap:6px; font-size:14px; white-space:nowrap; cursor:pointer; min-height:44px; }
+  #bar label.fill input { width:18px; height:18px; margin:0; accent-color:var(--ink); }
+  #pv { font-size:14px; min-width:3.2em; text-align:right; font-variant-numeric:tabular-nums; }
+  #bar .sl { flex:1; min-width:0; }
+
+  /* 1時点を選ぶスライダー（skill: single-point-slider の定義）。トラックはつまみの左右で同じ色・同じ太さ */
+  .seek { -webkit-appearance:none; appearance:none; background:transparent; width:100%; height:44px; margin:0; cursor:ew-resize; touch-action:none; }
+  .seek::-webkit-slider-runnable-track { height:2px; background:var(--line); border-radius:1px; }
+  .seek::-moz-range-track { height:2px; background:var(--line); border-radius:1px; }
+  .seek::-moz-range-progress { background:transparent; }
+  .seek::-webkit-slider-thumb { -webkit-appearance:none; width:20px; height:20px; margin-top:-9px; border:3px solid var(--bg);
+    border-radius:50%; background:var(--ink); box-shadow:0 0 0 1.5px var(--ink); }
+  .seek::-moz-range-thumb { width:14px; height:14px; border:3px solid var(--bg); border-radius:50%; background:var(--ink); box-shadow:0 0 0 1.5px var(--ink); }
+  .seek:focus-visible { outline:2px solid #1a5fd1; outline-offset:-4px; border-radius:4px; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="title"><span class="l"><b>令和8年度 一般会計歳出</b>　確認ページ（色は仮）</span><span class="r" id="stat"></span></div>
+<div id="bar">
+  <label class="fill"><input type="checkbox" id="fill" checked>塗り</label>
+  <div class="sl"><input class="seek" id="seek" type="range" min="0" max="1000" step="1" value="1000" aria-label="ラベルの現れ方（0〜1）"></div>
+  <output id="pv" for="seek">1.00</output>
+</div>
+
+<script type="module">
+import { fitTransform } from '../js/camera/fit.js';
+import { createTreemap2D, formatYen } from '../js/overlay/treemap2d.js';
+
+const q = new URLSearchParams(location.search);
+const layoutUrl = q.get('layout') || './data/recommended.json';
+const budgetUrl = q.get('budget') || '../../data/budget.json';
+
+// 13区分の仮の色（layout.order の順。別担当の色の表ができたら、この配列を差し替える）
+const PROVISIONAL_COLORS = [
+  '#e6ccb3', // 恩給関係費
+  '#b3cce6', // 中小企業対策費
+  '#e6d3b3', // 経済協力費
+  '#b3e6c4', // エネルギー対策費
+  '#ccb3e6', // 予備費
+  '#e6e4b3', // 食料安定供給関係費
+  '#e6b3c3', // 文教及び科学振興費
+  '#b3e1e6', // 公共事業関係費
+  '#e6b3dd', // その他の事項経費
+  '#c8e6b3', // 防衛関係費
+  '#b7b3e6', // 地方交付税交付金等
+  '#e6bfb3', // 国債費
+  '#b3e6d9', // 社会保障関係費
+];
+
+const [layout, budget] = await Promise.all([layoutUrl, budgetUrl].map((u) => fetch(u).then((r) => {
+  if (!r.ok) throw new Error(`${u}: ${r.status}`);
+  return r.json();
+})));
+
+const stage = document.getElementById('stage');
+const ov = createTreemap2D({ container: stage, layout, budget, colors: PROVISIONAL_COLORS, fill: q.get('fill') !== '0' });
+const seek = document.getElementById('seek'), pv = document.getElementById('pv'), fillBox = document.getElementById('fill'), stat = document.getElementById('stat');
+fillBox.checked = q.get('fill') !== '0';
+
+let fit = null;
+function resize() {
+  fit = fitTransform(layout, { width: stage.clientWidth, height: stage.clientHeight });
+  ov.setTransform(fit);
+  const n = ov.labels().length, total = layout.rooms.length;
+  stat.textContent = `${formatYen(budget.total)}　ラベル ${n}/${total}`;
+  window.__dev.fit = fit;
+}
+function setP(p) { ov.setProgress(p); pv.textContent = p.toFixed(2); }
+
+window.__dev = { ov, layout, budget, fit: null, fitTransform, setP };
+new ResizeObserver(resize).observe(stage);
+resize();
+setP(Math.min(1, Math.max(0, Number(q.get('p') ?? 1))));
+seek.value = String(Math.round(ov.getProgress() * 1000));
+seek.addEventListener('input', () => setP(seek.value / 1000));
+fillBox.addEventListener('change', () => ov.setFill(fillBox.checked));
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

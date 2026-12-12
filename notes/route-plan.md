@@ -2,7 +2,7 @@
 
 - 作成：2026-12-12（計画担当 SubAgent）
 - 入力：`spike/out/recommended.json`（決まったレイアウト）、`notes/screens/layout-recommended.png`、`notes/layout-spike.md`、`notes/shotlist.md`（初版 v0.1）、`notes/rail-camera.md`、`notes/reveal.md`、`data/budget.json`、`notes/decisions.md`
-- 出力：この文書、`notes/script.md`（字幕の原稿）、`docs/data/timeline.json`（実装用）、`notes/tools/`（計算スクリプト）
+- 出力：この文書、`notes/script.md`（字幕の原稿）、`docs/flat/data/timeline.json`（実装用）、`notes/tools/`（計算スクリプト）
 - 表のうち `<!-- auto:… -->` で囲んだ部分は `node notes/tools/route-plan.mjs` が書き換える。案を変えるときは `notes/tools/plans.mjs` を直して実行し直す。
 
 ---
@@ -408,7 +408,7 @@ rail-camera.md 13章 論点1（歩行中のヨー上限と先読み窓）はま�
 
 ---
 
-## 8. 実装担当への申し送り（`docs/data/timeline.json`）
+## 8. 実装担当への申し送り（`docs/flat/data/timeline.json`）
 
 - `route` は訪れる部屋IDの順番。`visits[]` は部屋ごとに、役割（`pass`／`stop`／`peek`／`end`）、つなぎ（`fade`／`none`／`dip`）、入口と出口の戸口（`recommended.json` の `doors` の番号）、歩き出す前の動作（`pre`）、止まる位置（`stopAt`：止まって先へ進む／`endAt`：止まって暗転、または終点）、止まった位置での動作（`actions`：`hold` 秒、`turn` 度。ヨーの＋は右回り）、速さ（1.4／戸口 0.8）を持つ。
 - 戸口越し（`peek`）の部屋は、`peekFrom`（手前の部屋）から戸口の中心（`standPoint`）まで歩いて止まり、`actions` を行う。
@@ -441,5 +441,5 @@ node notes/tools/route-plan.mjs --check  # 検査だけ
 
 - `notes/tools/plans.mjs`：2つの案（訪れる部屋・役割・止まる動作）と、推奨案のショット・字幕の定義。秒数は書かない。
 - `notes/tools/lib.mjs`：経路と秒数の見積もり（rail-camera.md の方式の簡略版）、金額の書式。
-- `notes/tools/route-plan.mjs`：検査、表の生成、`docs/data/timeline.json` の書き出し、この文書と `notes/script.md` の自動欄の書き換え。書き出したあとで `timeline.json` と `script.md` を読み直し、金額をもう一度照合する。
+- `notes/tools/route-plan.mjs`：検査、表の生成、`docs/flat/data/timeline.json` の書き出し、この文書と `notes/script.md` の自動欄の書き換え。書き出したあとで `timeline.json` と `script.md` を読み直し、金額をもう一度照合する。
 - レイアウト（`recommended.json`）が変わったら、実行し直すだけで秒数と字幕の時刻が追従する。部屋IDが変わった場合や戸口が消えた場合は、検査が失敗して該当の区間を示す。

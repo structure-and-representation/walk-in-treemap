@@ -1,4 +1,4 @@
-"""種明かしの確認ページ（docs/dev/reveal.html）を時刻ごとに撮り、一覧画像と一致判定を出す。
+"""種明かしの確認ページ（docs/flat/dev/reveal.html）を時刻ごとに撮り、一覧画像と一致判定を出す。
 
 使い方:
     cd docs && python3 -m http.server 8767     # 別の端末で
@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--base", default="http://localhost:8767/dev/reveal.html")
+ap.add_argument("--base", default="http://localhost:8767/flat/dev/reveal.html")
 ap.add_argument("--wall2", default="1.1")
 ap.add_argument("--route", default="fade")
 ap.add_argument("--sizes", default="landscape,portrait")

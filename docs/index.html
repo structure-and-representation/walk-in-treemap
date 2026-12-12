@@ -3,71 +3,172 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>walk-in-treemap — 令和8年度一般会計歳出の中を歩く</title>
-  <meta name="description" content="日本の令和8年度一般会計歳出（総額122兆3,092億円）のツリーマップを3D空間にして、その内部を目線の高さで進むデータ可視化。">
-  <link rel="stylesheet" href="./css/player.css">
+  <title>walk-in-treemap — 令和8年度一般会計歳出の部屋を歩く</title>
+  <meta name="description" content="令和8年度一般会計歳出（総額122.3兆円）を、1兆円＝一辺10mの立方体の縮尺で、体積が金額に比例する58の部屋に分けた3Dのツリーマップ。床に立って見回し、ハッチを選んで隣の部屋へ渡っていきます。">
   <style>
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #dce9f4; font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; }
-    #stage { position: fixed; inset: 0; }
+    :root { --ui: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", Meiryo, system-ui, sans-serif; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #07090d; font-family: var(--ui); color: #e6e9ee; color-scheme: dark; }
+    .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    #stage { position: fixed; inset: 0; outline: none; touch-action: none; cursor: grab; }
+    #stage:focus-visible { box-shadow: inset 0 0 0 3px #ffb02e; }
+    #stage.is-dragging { cursor: grabbing; }
+    #stage.is-over-hatch { cursor: pointer; }
+    #stage.is-over-floor:not(.is-over-hatch):not(.is-dragging) { cursor: pointer; }
     #stage canvas { display: block; width: 100%; height: 100%; }
-    /* 読み込み中・警告の表示。操作部（左下）と重ならないよう左上に置く */
-    #status { position: fixed; left: 12px; top: 12px; z-index: 30; margin: 0; padding: 6px 10px; border-radius: 4px;
-      background: rgba(255, 255, 255, .85); color: #333; font-size: 14px; }
+    /* 暗転（動きを減らす設定のときの移動） */
+    #fade { position: fixed; inset: 0; z-index: 9; background: #05070a; opacity: 0; pointer-events: none; }
+    /* パネルはポインターを透過する（下にあるハッチや床もクリックできる）。下のハッチを選んでいるときは薄くする（is-faded） */
+    .panel { position: fixed; z-index: 10; background: rgba(13, 16, 22, .80); color: #e6e9ee; border: 1px solid rgba(255, 255, 255, .09); border-radius: 9px; box-shadow: 0 2px 12px rgba(0, 0, 0, .35);
+      pointer-events: none; transition: opacity .2s; }
+    .panel.is-faded, #toast.is-faded { opacity: .18; }
+    body.still .panel { transition: none; }
+    /* 今いる部屋（小さくまとめる） */
+    #hud { left: 10px; top: 10px; padding: 6px 11px 7px 11px; max-width: min(280px, calc(100vw - 150px)); border-left: 6px solid var(--sec, #999); }
+    #hud .sec { font-size: 11px; color: #aab3c0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #hud .name { font-size: 16px; font-weight: 800; line-height: 1.25; }
+    #hud .amt { font-size: 14px; font-weight: 700; display: inline; }
+    #hud .unit { font-size: 11px; color: #d8dce3; margin-top: 1px; }
+    #hud .dims { font-size: 10.5px; color: #aab3c0; margin-top: 1px; }
+    #hud .visited { font-size: 11px; margin-top: 2px; color: #c3c9d3; }
+    #hud .visited b { font-size: 13px; }
+    #items-btn { pointer-events: auto; margin-top: 4px; font: 700 12px var(--ui); padding: 4px 9px; min-height: 28px; border: 1px solid #56606f; border-radius: 6px; background: #1f2630; color: #e6e9ee; cursor: pointer; }
+    #items-btn[hidden] { display: none; }
+    #items-btn:focus-visible, .tool:focus-visible, #items .close:focus-visible, #hint a:focus-visible, #legend a:focus-visible, .go-btn:focus-visible { outline: 3px solid #ffb02e; outline-offset: 2px; }
+    /* まとめた部屋の内訳（R002-02：壁に収まらなくても、ここでいつも読める） */
+    #items { left: 10px; top: 10px; z-index: 14; pointer-events: auto; padding: 10px 12px 12px; width: min(360px, calc(100vw - 20px)); max-height: calc(100vh - 90px); overflow: auto; background: rgba(13, 16, 22, .96); }
+    #items[hidden] { display: none; }
+    #items h2 { margin: 0 34px 4px 0; font-size: 15px; }
+    #items .head { font-size: 12px; color: #aab3c0; margin: 0 0 6px; }
+    #items ul { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+    #items li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-top: 1px solid #2c333f; }
+    #items li .a { white-space: nowrap; font-weight: 700; }
+    #items .close { position: absolute; right: 8px; top: 8px; min-width: 32px; min-height: 32px; border: 0; border-radius: 6px; background: #2a313c; color: #f1f3f6; font: 700 16px var(--ui); cursor: pointer; }
+    /* 右上のボタン（外へ出る・音）。下にハッチがあるときは薄くして透過（is-pass） */
+    #tools { position: fixed; z-index: 11; right: 12px; top: 12px; display: flex; gap: 6px; pointer-events: none; }
+    .tool { min-height: 44px; padding: 0 16px; border: 1px solid #3a4352; border-radius: 10px; background: rgba(22, 27, 35, .92); color: #f1f3f6; font: 700 15px var(--ui); cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, .25); display: inline-flex; align-items: center; gap: 6px; transition: opacity .15s; pointer-events: auto; }
+    .tool:hover { background: #2b3340; }
+    .tool.is-pass { opacity: .25; pointer-events: none; }
+    #sound { padding: 0 12px; }
+    #sound[aria-pressed="true"] { background: #23402f; border-color: #3f7a55; }
+    /* 位置の図（全体の立方体の輪郭と、今いる部屋・現在地だけ） */
+    #mini { right: 10px; bottom: 10px; padding: 4px 6px 5px; text-align: center; }
+    #mini[hidden] { display: none; }
+    #mini canvas { display: block; width: 128px; height: 118px; }
+    #mini .cap { font-size: 10.5px; color: #c3c9d3; white-space: nowrap; }
+    /* 操作の手引きと、作品について（作品名・出典・平屋の版） */
+    #hint { left: 10px; bottom: 10px; padding: 5px 10px 6px; font-size: 11.5px; color: #c9ced8; line-height: 1.55; max-width: calc(100vw - 190px); }
+    #hint p { margin: 0; }
+    #hint .about { font-size: 10.5px; color: #9aa3b0; margin-top: 2px; }
+    #hint .about b { color: #e6e9ee; }
+    #hint a { pointer-events: auto; color: #8fb8ff; }
+    #hint .touch { display: none; }
+    body.is-touch #hint .mouse { display: none; } body.is-touch #hint .touch { display: inline; }
+    @media (pointer: coarse) { body:not(.is-mouse) #hint .mouse { display: none; } body:not(.is-mouse) #hint .touch { display: inline; } }
+    body.is-outside #hint .ops { display: none; }
+    #hint kbd { font: 700 11px var(--ui); padding: 0 4px; border: 1px solid #5a6474; border-radius: 3px; background: #1f2630; color: #e6e9ee; }
+    /* 最初の案内（消えたら読み上げにも残らない） */
+    #toast { position: fixed; z-index: 12; left: 10px; top: 124px; width: max-content; max-width: min(300px, calc(100vw - 24px)); text-align: left;
+      padding: 12px 16px; border-radius: 10px; background: rgba(13, 16, 22, .88); border: 1px solid rgba(255, 255, 255, .12); color: #f1f3f6; font-size: 16px; line-height: 1.6;
+      transition: opacity .6s, visibility 0s; pointer-events: none; }
+    #toast[hidden] { display: block; opacity: 0; visibility: hidden; transition: opacity .6s, visibility 0s .6s; }
+    body.still #toast { transition: none; }
+    /* ハッチの行き先 */
+    #tip { position: fixed; z-index: 13; pointer-events: none; padding: 8px 12px 9px; border-radius: 9px; background: rgba(16, 20, 27, .96); color: #eef1f5; border-top: 1px solid rgba(255,255,255,.1);
+      box-shadow: 0 3px 14px rgba(0, 0, 0, .5); border-left: 7px solid var(--sec, #999); min-width: 150px; max-width: 300px; }
+    #tip.has-go { pointer-events: auto; }
+    #tip[hidden] { display: none; }
+    #tip .kind { font-size: 12px; color: #aab3c0; font-weight: 700; }
+    #tip .name { font-size: 18px; font-weight: 800; line-height: 1.3; }
+    #tip .amt { font-size: 16px; font-weight: 700; }
+    #tip .sub { font-size: 12px; color: #aab3c0; margin-top: 2px; }
+    #tip .state { font-size: 12px; margin-top: 3px; font-weight: 700; }
+    #tip .state.is-new { color: #6fd99a; }
+    #tip .state.is-visited { color: #ff9a7a; }
+    #tip .go { font-size: 12px; color: #8fb8ff; margin-top: 3px; }
+    #tip .go-btn { display: block; width: 100%; margin-top: 7px; min-height: 44px; border: 0; border-radius: 8px; background: #ffd23f; color: #111; font: 700 16px var(--ui); cursor: pointer; }
+    /* 外から見たときの説明 */
+    #legend { right: 12px; top: 68px; padding: 10px 14px; font-size: 13px; line-height: 1.6; max-width: 300px; }
+    #legend[hidden] { display: none; }
+    #legend h2 { margin: 0 0 4px; font-size: 15px; }
+    #legend .sw { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; margin-right: 5px; border: 1px solid #8a93a3; }
+    #legend .sw.dash { border: 2px dashed #f6f1e2; background: transparent; width: 10px; height: 10px; }
+    #legend .source { font-size: 11px; color: #aab3c0; margin-top: 6px; line-height: 1.5; }
+    #legend .source a { color: #8fb8ff; pointer-events: auto; }
+    #status { position: fixed; z-index: 30; left: 50%; top: 45%; transform: translate(-50%, -50%); margin: 0; padding: 10px 16px; border-radius: 6px; background: rgba(20, 24, 30, .92); color: #e6e9ee; font-size: 15px; }
     #status[hidden] { display: none; }
-    /* 暗転の層（FrameState.fade）。字幕と操作部（.wit-ui、z-index 20）より下 */
-    #fade { position: fixed; inset: 0; z-index: 10; background: #000; opacity: 0; pointer-events: none; }
-    /* 種明かし：2D ツリーマップの重ね表示（canvas と同じ大きさ・同じ左上。fitTransform の viewport と同じ）。暗転より下 */
-    #overlay { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
-    #overlay[hidden] { display: none; }
-    /* 表題と終わりの画面。ツリーマップを覆わず、余白の帯（横長は左、縦長は上）に置く。位置は main.js が mapRect から決める */
-    #reveal-panel { position: fixed; z-index: 15; box-sizing: border-box; margin: 0; color: #2b2f3a; pointer-events: none;
-      font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", Meiryo, system-ui, sans-serif; }
-    #reveal-panel[hidden] { display: none; }
-    #reveal-panel h2 { margin: 0; font-size: 18px; line-height: 1.4; font-weight: 700; }
-    #reveal-panel h2 .total { display: block; font-size: 26px; line-height: 1.3; }
-    #reveal-panel .scale { margin: .35em 0 0; font-size: 14px; line-height: 1.5; color: #454b5a; }
-    #reveal-panel .scale-key { display: inline-block; vertical-align: -2px; margin-right: .4em; border: 1.5px solid #454b5a; box-sizing: border-box; }
-    #reveal-panel .end { margin-top: 1.1em; }
-    #reveal-panel .source { margin: 0 0 .8em; font-size: 13px; line-height: 1.6; color: #454b5a; }
-    #reveal-panel .source a { color: #1a4fa8; text-underline-offset: 2px; }
-    #reveal-panel .again { -webkit-appearance: none; appearance: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px;
-      background: #14181d; color: #f4f6f8; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-    #reveal-panel .again:hover { background: #2b313a; }
-    #reveal-panel .again:focus-visible, #reveal-panel a:focus-visible { outline: 2px solid #1a5fd1; outline-offset: 2px; }
-    #reveal-panel.is-portrait h2 { font-size: 15px; }
-    #reveal-panel.is-portrait h2 .total { display: inline; font-size: 20px; margin-left: .3em; }
-    #reveal-panel.is-portrait .scale { font-size: 12px; margin-top: .15em; }
-    #reveal-panel.is-portrait .end { margin-top: .5em; display: flex; align-items: center; gap: 12px; }
-    #reveal-panel.is-portrait .source { margin: 0; font-size: 12px; flex: 1; }
-    /* 字幕の箱を独立した層にする。高さが端数 px になる字幕で、直前の字幕の違いによって下端の1行の画素が変わることがあった（同じ t → 同じ画） */
-    .wit-caption { will-change: transform; }
-    /* セーフエリアの測定用（main.js が読む） */
-    #safe-probe { position: fixed; visibility: hidden; pointer-events: none;
-      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+    @media (max-width: 600px) {
+      #hud { max-width: calc(100vw - 150px); }
+      #hud .name { font-size: 15px; }
+      #hud .dims { display: none; }
+      .tool { padding: 0 11px; font-size: 14px; }
+      #sound .sound-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      #hint { font-size: 11px; max-width: none; right: 10px; }
+      #mini { top: 64px; bottom: auto; }
+      #mini canvas { width: 104px; height: 96px; }
+      #mini .cap { font-size: 9.5px; }
+      #toast { font-size: 15px; top: auto; bottom: 138px; left: 10px; right: 10px; width: auto; max-width: none; }
+      #legend { top: auto; bottom: 64px; left: 12px; right: 12px; max-width: none; font-size: 12px; }
+      #legend .source { display: none; }
+    }
   </style>
   <script type="importmap">
   {
     "imports": {
       "three": "./vendor/three/three.module.js",
-      "d3-hierarchy": "./vendor/d3-hierarchy/d3-hierarchy.mjs"
+      "troika-three-text": "./vendor/troika/troika-three-text.esm.js",
+      "troika-three-utils": "./vendor/troika/troika-three-utils.esm.js",
+      "troika-worker-utils": "./vendor/troika/troika-worker-utils.esm.js",
+      "webgl-sdf-generator": "./vendor/troika/webgl-sdf-generator.min.js",
+      "bidi-js": "./vendor/troika/bidi.min.js"
     }
   }
   </script>
 </head>
 <body>
-  <div id="stage" role="img" aria-label="令和8年度一般会計歳出のツリーマップを3D空間にした図"></div>
-  <div id="overlay" hidden></div>
-  <section id="reveal-panel" aria-label="種明かし" hidden>
-    <h2 id="reveal-title">令和8年度 一般会計歳出<span class="total"></span></h2>
-    <p class="scale"></p>
-    <div class="end">
-      <p class="source"></p>
-      <button type="button" class="again">もう一度</button>
-    </div>
+  <h1 class="sr-only">walk-in-treemap：令和8年度一般会計歳出（122.3兆円）の部屋を歩く</h1>
+  <div id="stage" tabindex="0" role="application" aria-roledescription="3Dの部屋" aria-label="予算の部屋の中。矢印キーで見回し、W・Sで前後に歩きます。Tabキーで、この部屋のハッチ（隣の部屋への入口）を順に選び、Enterで移動します。Oキーで外へ出ます。"></div>
+  <nav id="hatchnav" class="sr-only" aria-label="この部屋のハッチ（隣の部屋への入口）"><ul></ul></nav>
+  <section id="hud" class="panel" aria-label="いまいる部屋">
+    <div class="sec"></div>
+    <div class="name"></div>
+    <div class="amt"></div>
+    <div class="unit"></div>
+    <div class="dims"></div>
+    <div class="visited"></div>
+    <button id="items-btn" type="button" aria-controls="items" aria-expanded="false" hidden>内訳を見る</button>
   </section>
+  <section id="items" class="panel" hidden aria-label="この部屋の内訳">
+    <h2></h2>
+    <p class="head"></p>
+    <ul></ul>
+    <button class="close" type="button" aria-label="内訳を閉じる">×</button>
+  </section>
+  <div id="tools">
+    <button id="out" class="tool" type="button">外へ出る</button>
+    <button id="sound" class="tool" type="button" data-sound-toggle aria-pressed="false" title="音を出す">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>
+      <span class="sound-label">音を出す</span>
+    </button>
+  </div>
+  <section id="mini" class="panel" aria-label="全体の中の現在地">
+    <canvas width="128" height="118" aria-hidden="true"></canvas>
+    <div class="cap"></div>
+  </section>
+  <footer id="hint" class="panel">
+    <p class="ops"><span class="mouse">床をクリックで歩く ・ ハッチをクリックで隣の部屋へ ・ ドラッグで見回す ・ <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 見回す ・ <kbd>W</kbd><kbd>S</kbd> 前後に歩く ・ <kbd>Tab</kbd> ハッチを選ぶ ・ <kbd>Enter</kbd> 移動 ・ <kbd>O</kbd> 外へ</span><span class="touch">床をタップで歩く ・ ハッチをタップで行き先、もう一度タップで進む ・ なぞって見回す</span></p>
+    <p class="about"><b>walk-in-treemap</b> 令和8年度一般会計歳出を、1兆円＝一辺10mの立方体の縮尺で部屋に分けた3Dのツリーマップ ・ 出典：<a href="https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/20260220.html" target="_blank" rel="noopener">財務省「令和8年度予算の説明」</a> ・ <a href="./flat/">平屋の版</a></p>
+  </footer>
+  <section id="legend" class="panel" hidden aria-label="外から見た全体の説明">
+    <h2>令和8年度 一般会計歳出 <span class="total"></span></h2>
+    <div class="body"></div>
+    <div class="source"></div>
+  </section>
+  <div id="toast" hidden></div>
+  <div id="tip" hidden></div>
   <div id="fade" aria-hidden="true"></div>
-  <div id="safe-probe" aria-hidden="true"></div>
-  <p id="status" role="status" aria-live="polite">読み込み中…</p>
+  <div id="announce" class="sr-only" aria-live="polite"></div>
+  <p id="status" role="status">読み込み中…</p>
   <noscript>このページの表示にはJavaScriptが必要です。</noscript>
   <script type="module" src="./js/main.js"></script>
 </body>

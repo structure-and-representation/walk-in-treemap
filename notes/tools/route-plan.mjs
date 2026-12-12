@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // walk-in-treemap：順路の2案の時間配分を計算し、検査し、成果物を書き出す。
 //
-//   node notes/tools/route-plan.mjs          計算・検査・書き出し（docs/data/timeline.json、
+//   node notes/tools/route-plan.mjs          計算・検査・書き出し（docs/flat/data/timeline.json、
 //                                           notes/route-plan.md と notes/script.md の自動欄）
 //   node notes/tools/route-plan.mjs --check  書き出さずに検査だけ（書き出し済みのファイルも検査する）
 //
@@ -24,7 +24,7 @@ import { PLANS, RECOMMENDED } from './plans.mjs';
 
 const CHECK_ONLY = process.argv.includes('--check');
 const LIMITS = { min: 210, max: 255 };
-const TIMELINE = resolve(ROOT, 'docs/data/timeline.json');
+const TIMELINE = resolve(ROOT, 'docs/flat/data/timeline.json');
 const ROUTE_MD = resolve(ROOT, 'notes/route-plan.md');
 const SCRIPT_MD = resolve(ROOT, 'notes/script.md');
 

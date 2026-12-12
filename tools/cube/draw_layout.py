@@ -1,4 +1,4 @@
-"""3Dツリーマップの分割（docs/cube/js/layout3d.js）を、断面図と層ごとの平面図にする。ブラウザなしで動く。
+"""3Dツリーマップの分割（docs/js/layout3d.js）を、断面図と層ごとの平面図にする。ブラウザなしで動く。
 
 使い方（リポジトリ直下で）:
     python3 tools/cube/draw_layout.py                       # → notes/screens/cube-layout-sections.png, cube-layout-layers.png
@@ -37,7 +37,7 @@ console.log(JSON.stringify({ edge: L.edge, rooms: L.rooms.map((r) => ({ id: r.id
 
 
 def load(module, min_oku=None):
-    env = {"PALETTE": str(ROOT / "docs/js/palette.js"), "DATA": str(ROOT / "docs/data/budget.json"), "PATH": "/usr/bin:/bin:/usr/local/bin"}
+    env = {"PALETTE": str(ROOT / "docs/flat/js/palette.js"), "DATA": str(ROOT / "docs/data/budget.json"), "PATH": "/usr/bin:/bin:/usr/local/bin"}
     import os
     env = {**os.environ, **env}
     out = subprocess.run(["node", "--input-type=module", "-e", DUMP, str(module), str(min_oku or "")], capture_output=True, text=True, env=env, check=True)
@@ -124,7 +124,7 @@ def sheet(panels, cols, title):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--module", default=str(ROOT / "docs/cube/js/layout3d.js"))
+    ap.add_argument("--module", default=str(ROOT / "docs/js/layout3d.js"))
     ap.add_argument("--out", default=str(ROOT / "notes/screens/cube-layout"))
     ap.add_argument("--title", default="改良後")
     ap.add_argument("--minOku", type=float, default=None)

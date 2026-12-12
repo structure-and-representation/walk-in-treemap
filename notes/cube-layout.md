@@ -1,4 +1,4 @@
-# 立方体の分割の改良（docs/cube/js/layout3d.js）
+# 立方体の分割の改良（docs/js/layout3d.js）
 
 試作（`notes/cube-prototype.md`）の分割について、課題「部屋を持てない費目」「極端に細長い部屋」「最初の部屋（予備費）が角にある」を直した記録。
 区分は1つの箱にまとめ、その中を費目の部屋に分ける。この2段階の分け方は変えていない。
@@ -111,7 +111,7 @@
 
 ```sh
 node tools/cube/check_layout.mjs                                   # 検査と指標（失敗があれば終了コード 1）。--minOku 1000 で下限を変える
-git show HEAD:docs/cube/js/layout3d.js > /tmp/layout3d.before.js
+git show HEAD:docs/js/layout3d.js > /tmp/layout3d.before.js
 node tools/cube/check_layout.mjs --compare /tmp/layout3d.before.js # 改良前との比較表
 python3 tools/cube/draw_layout.py                                  # 断面図・平面図 → notes/screens/cube-layout-sections.png, -layers.png
 python3 tools/cube/draw_layout.py --module /tmp/layout3d.before.js --out notes/screens/cube-layout-before --title 改良前 --no-layers
