@@ -77,7 +77,9 @@ export function makeText(o) {
   }
   if (o.opacity != null) t.fillOpacity = o.opacity;
   t.depthOffset = o.depthOffset ?? -2;
-  t.side = o.side ?? THREE.FrontSide; // 裏からは見えない（ハッチ越しに裏返しの文字が見えないように）
+  // 裏からは見えないようにする（開口や見通せる仕切り越しに、向こうの部屋の文字が裏返しに見えないように）。
+  // troika の Text には side の指定がなく、材質の side で決まる
+  { const side = o.side ?? THREE.FrontSide; const m = t.material; for (const x of Array.isArray(m) ? m : [m]) x.side = side; }
   if (o.renderOrder != null) t.renderOrder = o.renderOrder;
   if (o.depthTest === false) {
     t.material.depthTest = false;

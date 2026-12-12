@@ -113,8 +113,8 @@
   ],
   "yaw": 180,
   "pitch": 6,
-  "drawCalls": 118,
-  "triangles": 2186,
+  "drawCalls": 160,
+  "triangles": 2990,
   "visibleRooms": 7
  },
  "2-hatch-ab": {
@@ -140,7 +140,7 @@
   "yaw": -0.0,
   "pitch": -0.0,
   "drawCalls": 40,
-  "triangles": 2468,
+  "triangles": 3260,
   "visibleRooms": 9,
   "transit": {
    "u": 0.4175,
@@ -165,8 +165,8 @@
   ],
   "yaw": 160,
   "pitch": -4,
-  "drawCalls": 132,
-  "triangles": 2234,
+  "drawCalls": 207,
+  "triangles": 3784,
   "visibleRooms": 16
  },
  "5a-up-ab": {
@@ -178,8 +178,8 @@
   ],
   "yaw": 90,
   "pitch": 62,
-  "drawCalls": 68,
-  "triangles": 1500,
+  "drawCalls": 92,
+  "triangles": 2132,
   "visibleRooms": 9
  },
  "5b-down-ab": {
@@ -191,8 +191,8 @@
   ],
   "yaw": 90,
   "pitch": -62,
-  "drawCalls": 154,
-  "triangles": 2766,
+  "drawCalls": 218,
+  "triangles": 4522,
   "visibleRooms": 9
  },
  "6-outside-ab": {

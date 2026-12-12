@@ -604,7 +604,7 @@ export function createRoom3D(L, colors, material, room, opts = {}) {
       } else obj.group.add(tunnelMesh(f, uv, h.hole, L.cfg.wall / 2 + 0.002, shade(hex, -0.25), shade(destHex, -0.3)));
       if (see && h.sameSection && f.parts.length) {
         // 案B：仕切りの中の開口は、壁に囲まれていないので、いつも細い縁で位置を示す（行き先の色を明るく）
-        const fr = ringMesh(f, uv, h.hole + 0.1, h.hole, shade(destHex, 0.16, 0.02), 0.008, { layer: 1 });
+        const fr = ringMesh(f, uv, h.hole + 0.05, h.hole, new THREE.Color(shade(destHex, 0.06, 0.0)).multiplyScalar(0.7), 0.008, { layer: 1 });
         obj.frames.push(fr); obj.group.add(fr); obj.baseColors.push(fr.material.color.clone()); obj.origColors.push(fr.material.color.clone());
         obj.inPartition = true;
       }
@@ -842,7 +842,8 @@ function buildTexts(R, L, fw, keys, out, full) {
     styleLabel(obj, false);
   }
   // 案B：仕切りの上には、部屋の名前・1兆円の枠の文字・一覧・目盛りを置かない（宙に浮いて、向こうの部屋の文字と重なるので）
-  for (const f of faces) for (const pr of f.parts ?? []) reserved.get(f.key).push(pr);
+  // 仕切り（見通せる面）にも、この部屋の名前は置く（置かないと、仕切りだけの壁の部屋で、いまいる部屋の名前がどこにも出ない）。向こうの部屋の文字は淡くしてある
+  // for (const f of faces) for (const pr of f.parts ?? []) reserved.get(f.key).push(pr);
 
   // 2. 1兆円の立方体の枠に添える文字（床。枠の中、隅の近く）
   const U = R.unit;
