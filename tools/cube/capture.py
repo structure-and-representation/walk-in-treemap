@@ -109,8 +109,16 @@ def pc(browser, base, logs, shots):
         snap(pg, name, f"{cap}。文字の向き {fw}", shots)
     ev(pg, "await __cube.goto('予備費');")
     ev(pg, FIRST_WALL + "await __cube.hover(h.id, { x: h.screen.x, y: h.screen.y });")
-    snap(pg, "04-hover", "ハッチにカーソルを重ねる（縁が強調され、行き先と「まだ訪れていない部屋」が読める）", shots)
+    snap(pg, "04-hover", "ハッチにカーソルを重ねる（白い枠なし。縁と漏れ光が明るくなり、行き先と「まだ訪れていない部屋」が読める）", shots)
     ev(pg, "await __cube.hover(null);")
+    # キーボード（Tab）で選ぶ：白い枠は使わず、縁と漏れ光が明るくなり、行き先の札が出る
+    ev(pg, "document.getElementById('stage').focus();")
+    pg.keyboard.press("Tab")
+    pg.wait_for_timeout(1500)
+    sel = ev(pg, "return __cube.state().selected;")
+    ev(pg, "await __cube.select(a);", sel)
+    snap(pg, "04b-keysel", f"キーボード（Tab）で選んだハッチ（{sel}。縁と漏れ光が明るくなり、文字が大きく、行き先の札が出る）", shots)
+    ev(pg, "await __cube.select(null);")
     info = ev(pg, FIRST_WALL + "return { id: h.id, ...__cube.transitInfo(h.id) };")
     ev(pg, "await __cube.transitAt(a.id, a.u);", {"id": info["id"], "u": info["uBefore"]})
     snap(pg, "06-approach", f"ハッチへ向かう（2m 手前、u={info['uBefore']:.2f}／{info['duration']:.1f}秒）", shots)
@@ -357,13 +365,13 @@ def main():
         if a.only != "pc":
             phone(b, a.base, logs, shots)
         if a.only is None:
-            dark_compare(b, a.base, logs)
+            pass  # 暗さの比較は capture_compare.py --compose（段0・段1、枠の見え方つき）
         b.close()
     (OUT / "cube-shots.json").write_text(json.dumps(shots, ensure_ascii=False, indent=2))
     if a.only is None:
         sheet(shots, ["01-start", "09-largest", "02-largest-up", "09c-walked", "10-largest-back", "11-small",
                       "11c-plate", "22-hatch-glow", "23-dark-text", "24-unit-large", "24b-unit-yobi", "24c-unit-smaller",
-                      "13-merged-list", "13b-items-panel", "04-hover", "05-through-wall", "08b-land-a", "18-floor-front",
+                      "13-merged-list", "13b-items-panel", "04-hover", "04b-keysel", "05-through-wall", "08b-land-a", "18-floor-front",
                       "14-marks", "15-outside", "16-outside-rotated"], OUT / "cube-sheet.png")
         light_compare()
         sheet(shots, ["m1-start", "m2-select", "m8-touch-select", "m3-largest", "m4-walking", "m5-land", "m6-small", "m7-outside"], OUT / "cube-sheet-phone.png", cols=4, w=390)

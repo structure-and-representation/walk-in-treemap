@@ -611,6 +611,115 @@ def realtime(browser, base, logs, fails, n=12, seed=7):
             "dragPitchDelta": round(p1["pitch"] - p0["pitch"], 1), "outsideRoundTrip": same}
 
 
+
+def hatch_emphasis_check(pg, fails):
+    """ハッチの強調（白い枠をなくした見た目）：
+    ・どのハッチの縁にも、白い（明るくて彩度のない）枠がない（別の区分へのハッチも縁は1つ＋内縁。縁は行き先の色）
+    ・カーソルを重ねる／選ぶと、縁の色が明るくなり（色相は保つ）、そのハッチの漏れ光が強まり、文字が大きくなり、行き先の札が出る。解くと戻る
+    ・撮影した画像の画素で、ハッチのまわり（穴の外側の帯）に白っぽい画素がなく（通常・重ねたとき・選んだとき）、重ねたときは縁の画素が明るくなる"""
+    import io
+    import numpy as np
+    from PIL import Image
+
+    def lum(hexs):
+        r, g, b = [int(hexs[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        lin = [(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4) for c in (r, g, b)]
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+    def chroma(hexs):
+        r, g, b = [int(hexs[i:i + 2], 16) for i in (1, 3, 5)]
+        return max(r, g, b) - min(r, g, b)
+
+    def ring_stats(png, box, pad):
+        """穴の外側の帯（縁のある所）の画素：白っぽい画素の割合と、平均の相対輝度"""
+        im = np.asarray(Image.open(io.BytesIO(png)).convert("RGB")).astype(float)
+        H, W, _ = im.shape
+        cx, cy = (box["x0"] + box["x1"]) / 2, (box["y0"] + box["y1"]) / 2
+        hw, hh = (box["x1"] - box["x0"]) / 2, (box["y1"] - box["y0"]) / 2
+        x0, x1 = int(max(0, cx - hw * pad)), int(min(W, cx + hw * pad)); y0, y1 = int(max(0, cy - hh * pad)), int(min(H, cy + hh * pad))
+        sub = im[y0:y1, x0:x1]
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        inner = (np.abs(xx - cx) < hw * 1.0) & (np.abs(yy - cy) < hh * 1.0)  # 穴の中は除く（隣の部屋が見える）
+        band = ~inner
+        px = sub[band]
+        white = ((px.min(axis=1) > 200) & ((px.max(axis=1) - px.min(axis=1)) < 40)).mean() if len(px) else 0
+        c = px / 255
+        lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+        return float(white), float((0.2126 * lin[:, 0] + 0.7152 * lin[:, 1] + 0.0722 * lin[:, 2]).mean())
+
+    # 全部屋・全ハッチの縁：白い枠がなく、縁の数が（同じ区分は1、別の区分は縁＋内縁の2）
+    allr = pg.evaluate("async () => { const out = []; for (const r of __cube.rooms()) { await __cube.goto(r.id); out.push(...__cube.hatches().map((h) => ({ room: r.id, id: h.id, same: h.sameSection, colors: h.frameColors }))); } return out; }")
+    for h in allr:
+        if len(h["colors"]) != (1 if h["same"] else 2):
+            fails.append(f"ハッチの縁の数が違う: {h['room']} {h['id']} {len(h['colors'])}")
+        for col in h["colors"]:
+            if lum(col) > 0.55 and chroma(col) < 40:
+                fails.append(f"ハッチの縁に白っぽい色: {h['room']} {h['id']} {col}")
+    res_all = {"hatchesChecked": len(allr), "sameSection": sum(1 for h in allr if h["same"]), "crossSection": sum(1 for h in allr if not h["same"])}
+    pg.evaluate("async () => { await __cube.goto('予備費'); await __cube.look(__cube.state().yaw, 0); }")
+    pg.evaluate("document.head.appendChild(Object.assign(document.createElement('style'), { id: 'noui', textContent: 'body > *:not(#stage) { opacity: 0 !important; }' }))")
+    hs = pg.evaluate("() => __cube.hatches()")
+    res = {"allRooms": res_all, "cases": []}
+    onscreen = [h for h in hs if h["screen"]["onScreen"] and h["kind"] == "wall"]
+    if len(onscreen) < 2:
+        fails.append("予備費の正面に壁のハッチが2つ見えない")
+        pg.evaluate("document.getElementById('noui').remove()")
+        return res
+    # 別の区分へのハッチ1つ（あれば）と、同じ区分のハッチ1つ（あれば）で調べる
+    cands = [h for h in onscreen if not h["sameSection"]][:1] + [h for h in onscreen if h["sameSection"]][:1]
+    for h in cands:
+        hid = h["id"]
+        hb = h["holeBox"]
+        pg.evaluate("async () => { await __cube.hover(null); await __cube.select(null); }")
+        base = [x for x in pg.evaluate("() => __cube.hatches()") if x["id"] == hid][0]
+        png0 = pg.screenshot()
+        pad = h["outer"] / h["hole"] * 1.04
+        w0, y0 = ring_stats(png0, hb, pad)
+        case = {"id": hid, "sameSection": h["sameSection"], "idle": {"whiteFrac": round(w0, 4), "ringY": round(y0, 4)}}
+        for mode in ("hover", "select"):
+            if mode == "hover":
+                st = pg.evaluate("async (a) => { await __cube.hover(a.id, { x: a.x, y: a.y }); return __cube.state(); }", {"id": hid, "x": h["screen"]["x"], "y": h["screen"]["y"]})
+            else:
+                pg.evaluate("async () => { await __cube.hover(null); }")
+                st = pg.evaluate("async (id) => { await __cube.select(id); return __cube.state(); }", hid)
+            # 選ぶと向きが変わる（そのハッチの方を向く）ので、強調した状態の穴の位置を取り直す
+            if mode == "select":
+                pg.wait_for_timeout(1500)  # 向きを変える動きが終わるまで
+            on = [x for x in pg.evaluate("() => __cube.hatches()") if x["id"] == hid][0]
+            png1 = pg.screenshot()
+            w1, y1 = ring_stats(png1, on["holeBox"], pad)
+            y_ref = y0
+            if mode == "select":
+                # 選ぶとそのハッチの方を向くので、向いた先で選択を解いた画と比べる
+                pg.evaluate("async () => { await __cube.select(null); }")
+                off = [x for x in pg.evaluate("() => __cube.hatches()") if x["id"] == hid][0]
+                y_ref = ring_stats(pg.screenshot(), off["holeBox"], pad)[1]
+            lb, la = lum(base["frameColors"][0]), lum(on["frameColors"][0])
+            case[mode] = {"whiteFrac": round(w1, 4), "ringY": round(y1, 4), "ringYOff": round(y_ref, 4), "rimLumBefore": round(lb, 4), "rimLumAfter": round(la, 4), "boost": on["glowBoost"],
+                          "labelBefore": base["labelSize"], "labelAfter": on["labelSize"], "tip": bool(st["tip"]), "on": on["on"]}
+            if not on["on"]:
+                fails.append(f"強調が入っていない（{mode}）: {hid}")
+            if la < lb * 1.25:
+                fails.append(f"強調（{mode}）で縁が明るくならない: {hid} {lb:.3f}→{la:.3f}")
+            if on["glowBoost"] <= 1.0:
+                fails.append(f"強調（{mode}）で漏れ光が強まらない: {hid}")
+            if base["labelSize"] and on["labelSize"] and on["labelSize"] <= base["labelSize"] * 1.05:
+                fails.append(f"強調（{mode}）で文字が大きくならない: {hid} {base['labelSize']}→{on['labelSize']}")
+            if not st["tip"]:
+                fails.append(f"強調（{mode}）で行き先の札が出ない: {hid}")
+            if w1 > 0.005:
+                fails.append(f"強調（{mode}）で画素に白っぽい帯がある: {hid} {w1:.3f}")
+            if y1 < y_ref * 1.1:
+                fails.append(f"強調（{mode}）でハッチのまわりの画素が明るくならない: {hid} {y_ref:.4f}→{y1:.4f}")
+            pg.evaluate("async () => { await __cube.hover(null); await __cube.select(null); }")
+        if w0 > 0.005:
+            fails.append(f"通常でハッチのまわりに白っぽい画素: {hid} {w0:.3f}")
+        res["cases"].append(case)
+    # 通ったハッチの朱色の帯と、訪れた部屋へのハッチの灰色は、強調しても残る（印は tour で検査済み）
+    pg.evaluate("document.getElementById('noui').remove()")
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://localhost:8777/")
@@ -670,6 +779,7 @@ def main():
             fails.append(f"歩く途中で向きが1フレームに {wk['worstTurn']:.1f}° 変わる")
         # 3d
         report["minimap"] = minimap_check(pg, fails)
+        report["hatchEmphasis"] = hatch_emphasis_check(pg, fails)
         pg.close()
         # 4, 5
         report["realtime"] = realtime(b, a.base, logs, fails, n=a.clicks)
@@ -695,6 +805,9 @@ def main():
     print(f"向きのなめらかさ: 移動 {mt['transits']} 通り、1フレームの最大 {mt['worst']['deg']:.2f}°（{mt['worst'].get('hatch')} {mt['worst'].get('mode')}）、分布 {mt['histogram']}（{mt['seconds']} 秒）")
     wk = report["walks"]
     print(f"床を歩く: {wk['walks']} 回、外れ {wk['bad']}、向きの最大 {wk['worstTurn']:.2f}°/フレーム、いちばん長い {wk['longest']['d']:.1f}m（{wk['longest']['duration']:.1f}秒、{wk['longest']['room']}）")
+    he = report["hatchEmphasis"]
+    print(f"ハッチの縁（全部屋）: {he['allRooms']}")
+    print("ハッチの強調（白い枠なし）: " + "、".join(f"{c['id']}（{'同区分' if c['sameSection'] else '別区分'}）通常の白画素 {c['idle']['whiteFrac']}、重ねた縁の輝度 {c['hover']['rimLumBefore']}→{c['hover']['rimLumAfter']}・光×{c['hover']['boost']}、選んだ縁 {c['select']['rimLumAfter']}" for c in he["cases"]))
     mm = report["minimap"]
     print(f"位置の図: {mm['cases']} 通り、点のずれの最大 {mm['maxErr']}px")
     rt = report["realtime"]

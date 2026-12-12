@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { formatYen } from '../lib/format.js';
 import { sectionColor, roomColors, shade, faceColors, SPACE, LEVEL, rgbOf, contrastRatio } from './colors.js';
+import { hexToOklch, oklchToHex } from '../lib/color.js';
 import { formatDims } from './layout3d.js';
 import { standEye } from './motion.js';
 import { makeText, placeOnFace, wrapName, widthEm } from './text3d.js';
@@ -22,6 +23,7 @@ const mul = (a, s) => a.map((v) => v * s);
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 export { shade, roomColors };
 
@@ -52,7 +54,8 @@ const faceOfHatch = (faces, h) => faces.find((f) => f.k === h.axisIndex && f.s =
 // ---------------------------------------------------------------- 壁の材質（目盛り＋光）
 export const MAX_HATCH_LIGHTS = 24;
 /** 光の係数（spike-cube-look の A+B。A は弱め、霞は 0.3 まで） */
-export const LOOK = { k: 9.0, amb: LEVEL.amb, haze: 45.0, hazeMax: 0.30, neighbor: LEVEL.neighbor, top: LEVEL.top, bGain: 1.9, r0: 2.28 };
+export const LOOK = { k: 9.0, amb: LEVEL.amb, haze: 45.0, hazeMax: 0.30, neighbor: LEVEL.neighbor, top: LEVEL.top, bGain: 1.9, r0: 2.28,
+  roomKMin: LEVEL.roomKMin, roomKFrom: 3, roomKTo: 14, topMin: LEVEL.topMin, cap: LEVEL.cap, reach: LEVEL.reach, hazeK: LEVEL.haze, grid: LEVEL.grid };
 export const BG_INSIDE = SPACE.background;
 
 export function makeWallMaterial() {
@@ -66,6 +69,7 @@ export function makeWallMaterial() {
       uHatchPos: { value: hp }, uHatchCol: { value: hc }, uHatchN: { value: hn }, uHatchCount: { value: 0 },
       uK: { value: LOOK.k }, uAmb: { value: LOOK.amb }, uHaze: { value: LOOK.haze }, uHazeMax: { value: LOOK.hazeMax },
       uLightCol: { value: new THREE.Color(1.0, 0.97, 0.9) }, uNeighbor: { value: LOOK.neighbor }, uBGain: { value: LOOK.bGain }, uTop: { value: LOOK.top },
+      uTopMin: { value: LOOK.topMin }, uRoomK: { value: 1 }, uCap: { value: LOOK.cap }, uReach: { value: LOOK.reach }, uHazeK: { value: LOOK.hazeK }, uGrid: { value: LOOK.grid }, uGridOn: { value: 1 }, uLines: { value: 1 },
     },
     vertexShader: /* glsl */`
       attribute vec3 color; attribute vec2 aGrid; attribute vec2 aExt; attribute vec3 aN; attribute vec3 aRoomMin; attribute vec3 aRoomMax;
@@ -84,6 +88,7 @@ export function makeWallMaterial() {
       uniform vec4 uHatchPos[MAXH]; uniform vec3 uHatchCol[MAXH]; uniform vec3 uHatchN[MAXH]; uniform int uHatchCount;
       uniform float uK; uniform float uAmb; uniform float uHaze; uniform float uHazeMax; uniform vec3 uLightCol;
       uniform float uNeighbor; uniform float uBGain; uniform float uTop;
+      uniform float uRoomK; uniform float uTopMin; uniform float uCap; uniform float uReach; uniform float uHazeK; uniform float uGrid; uniform float uGridOn; uniform float uLines;
       varying vec3 vColor; varying vec2 vGrid; varying vec2 vExt; varying float vDist; varying vec3 vWorld; varying vec3 vN; varying vec3 vRMin; varying vec3 vRMax;
       float lines(vec2 g, float stepM, float hw) {
         vec2 d = abs(fract(g / stepM + 0.5) - 0.5) * stepM;
@@ -101,41 +106,45 @@ export function makeWallMaterial() {
           float panel = 1.0 - smoothstep(0.55, 0.6, max(q.x, q.y));
           return mix(0.85, 1.55, panel);
         }
-        float fall = exp(-dTop / uK);
+        float fall = exp(-max(dTop, uTopMin) / uK);
         if (n.y > 0.5) {
           vec2 q = abs(p.xz - c) / max(half_, vec2(0.01));
           float pool = 1.0 - smoothstep(0.35, 0.85, max(q.x, q.y));
           return uAmb + 0.8 * fall + 0.35 * pool * (0.4 + 0.6 * fall);
         }
-        float graze = exp(-dTop / 1.6) * 0.25;
+        float graze = exp(-max(dTop, uTopMin) / 1.6) * 0.25;
         return uAmb + 0.85 * fall + graze;
       }
       void main() {
         vec2 fw = fwidth(vGrid);
         float f = max(fw.x, fw.y);
-        float l1 = lines(vGrid, 1.0, 0.012) * (1.0 - smoothstep(0.035, 0.16, f));
-        float l10 = lines(vGrid, 10.0, 0.06);
+        float l1 = lines(vGrid, 1.0, 0.012) * (1.0 - smoothstep(0.035, 0.16, f)) * uLines;
+        float l10 = lines(vGrid, 10.0, 0.06) * uLines;
         float e = min(min(vGrid.x, vExt.x - vGrid.x), min(vGrid.y, vExt.y - vGrid.y));
         vec3 base = vColor * (1.0 - 0.16 * l1);
         base = mix(base, vColor * 0.5, l10 * 0.85);
         bool isCur = all(lessThan(abs(vRMin - uCurMin), vec3(0.01))) && all(lessThan(abs(vRMax - uCurMax), vec3(0.01)));
         float ao = 1.0 - 0.28 * (1.0 - smoothstep(0.0, 1.5, e));
-        vec3 light = uLightCol * (uAmb + (topLight(vWorld, vN, vRMin, vRMax) - uAmb) * uTop);
+        vec3 light = uLightCol * (uAmb + (topLight(vWorld, vN, vRMin, vRMax) - uAmb) * uTop) * uRoomK;
         vec3 neighbor = light + vec3(uNeighbor);
         vec3 addc = vec3(0.0);
         if (isCur) {
+          // ハッチの光：届く範囲（uReach m でゼロ）と、合計の強さの上限（uCap）をかける。近くに光源が重なる小さい部屋でも、部屋全体を染めない
+          vec3 wsum = vec3(0.0);
           for (int i = 0; i < MAXH; i++) {
             if (i >= uHatchCount) break;
             vec3 L = uHatchPos[i].xyz - vWorld;
             float d2 = dot(L, L);
             float r0 = uHatchPos[i].w;
-            float fall = r0 * r0 / (r0 * r0 + d2);
+            float fall = r0 * r0 / (r0 * r0 + d2) * (1.0 - smoothstep(uReach * 0.45, uReach, sqrt(d2)));
             float front = clamp(dot(L, uHatchN[i]) / sqrt(d2 + 1e-4) * 0.7 + 0.4, 0.0, 1.0);
             float facing = clamp(dot(vN, normalize(L)) * 0.6 + 0.4, 0.0, 1.0);
-            vec3 w = uHatchCol[i] * fall * front * facing * uBGain;
-            light += w;
-            addc += w * 0.10;
+            wsum += uHatchCol[i] * fall * front * facing * uBGain;
           }
+          float lw = dot(wsum, vec3(0.2126, 0.7152, 0.0722));
+          wsum *= uCap * (1.0 - exp(-lw / uCap)) / max(lw, 1e-4);
+          light += wsum;
+          addc += wsum * 0.10;
           // 着いた直後は「隣の部屋としての明るさ」から暗さへ、目が慣れるように移す
           light = mix(neighbor, light, uAdapt);
           addc *= uAdapt;
@@ -144,25 +153,45 @@ export function makeWallMaterial() {
         }
         light = 1.3 * (vec3(1.0) - exp(-light / 1.05));
         vec3 c = base * light * ao + addc;
+        // 暗い所でも目盛りの線が見えるように、線にごく弱い自己発光（暗いほど効く）
+        c += mix(vColor, uLightCol, 0.4) * (l10 + 0.5 * l1) * uGrid * uGridOn * (1.0 - clamp(light.g, 0.0, 1.0));
         // 空気遠近：絶対の距離で。上（光の近く）は光の色、下は暗い。部屋の色を少し残す
         float hz = uHazeMax * (1.0 - exp(-vDist / uHaze));
         float hTop = exp(-(vRMax.y - vWorld.y) / (uK * 1.2));
         vec3 hazeCol = mix(vColor * 0.35, mix(vColor, uLightCol, 0.6) * 1.05, 0.25 + 0.75 * hTop);
-        c = mix(c, hazeCol, hz);
+        c = mix(c, hazeCol * uHazeK, hz);
         gl_FragColor = vec4(c * uDim, 1.0);
       }`,
     side: THREE.FrontSide,
   });
 }
 
+/**
+ * 部屋の広さによる、天井の光・どこにでも届く明るさの係数（1 以下）。小さい部屋は壁が目の前を占めて、同じ明るさでも部屋全体が明るく見えるので、
+ * 部屋の大きさ（体積の立方根 m）に応じて弱める。小さい部屋では、ハッチのまわりだけが光る見た目になる。
+ */
+export function roomScale(room) {
+  const m = room.inner.min, M = room.inner.max;
+  const size = Math.cbrt((M[0] - m[0]) * (M[1] - m[1]) * (M[2] - m[2]));
+  return smoothstep(LOOK.roomKFrom, LOOK.roomKTo, size); // 0（小さい部屋）〜1（大きい部屋）
+}
+export function roomLightK(room) {
+  return LOOK.roomKMin + (1 - LOOK.roomKMin) * roomScale(room);
+}
+/** ハッチの光の強さの上限と届く範囲。小さい部屋では、どのハッチからも近いので、上限を下げ、範囲も縮める（部屋全体を染めないように） */
+export function hatchLightLimits(room) {
+  const s = roomScale(room);
+  return { cap: LOOK.cap * (0.4 + 0.6 * s), reach: LOOK.reach * (0.55 + 0.45 * s) };
+}
 /** 天井の光（A）だけの明るさ（CPU。ハッチの縁の色に掛ける） */
 function topLightCPU(room, p, n) {
   const M = room.inner.max;
-  const dTop = M[1] - p[1];
+  const dTop = Math.max(M[1] - p[1], LOOK.topMin);
   const fall = Math.exp(-dTop / LOOK.k);
-  if (n[1] < -0.5) return LOOK.amb + (1.1 - LOOK.amb) * LOOK.top;
-  if (n[1] > 0.5) return LOOK.amb + (0.8 * fall + 0.15) * LOOK.top;
-  return LOOK.amb + (0.85 * fall + Math.exp(-dTop / 1.6) * 0.25) * LOOK.top;
+  const K = roomLightK(room);
+  if (n[1] < -0.5) return (LOOK.amb + (1.1 - LOOK.amb) * LOOK.top) * K;
+  if (n[1] > 0.5) return (LOOK.amb + (0.8 * fall + 0.15) * LOOK.top) * K;
+  return (LOOK.amb + (0.85 * fall + Math.exp(-dTop / 1.6) * 0.25) * LOOK.top) * K;
 }
 /**
  * CPU 側の同じ式（文字・縁の色をその位置の明るさに合わせるため）。白色光の明るさのおおよそ。
@@ -171,14 +200,19 @@ function topLightCPU(room, p, n) {
 export function lightAtCPU(room, p, n, lights = null) {
   let L = topLightCPU(room, p, n);
   if (!lights) L += LOOK.neighbor;
-  else for (const h of lights) {
-    // シェーダと同じ式：距離の減衰 × 穴から部屋の内側へ向かう光 × 面の向き
-    const d = [h.p[0] - p[0], h.p[1] - p[1], h.p[2] - p[2]];
-    const d2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, dl = Math.sqrt(d2 + 1e-4);
-    const fall = (h.r * h.r) / (h.r * h.r + d2);
-    const front = clamp(dot(d, h.n) / dl * 0.7 + 0.4, 0, 1);
-    const facing = clamp(dot(n, d) / dl * 0.6 + 0.4, 0, 1);
-    L += fall * front * facing * LOOK.bGain * (0.2126 * h.c.r + 0.7152 * h.c.g + 0.0722 * h.c.b);
+  else {
+    // シェーダと同じ式：距離の減衰（届く範囲で打ち切り）× 穴から部屋の内側へ向かう光 × 面の向き。合計に上限
+    let lw = 0;
+    const lim = hatchLightLimits(room);
+    for (const h of lights) {
+      const d = [h.p[0] - p[0], h.p[1] - p[1], h.p[2] - p[2]];
+      const d2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, dl = Math.sqrt(d2 + 1e-4);
+      const fall = (h.r * h.r) / (h.r * h.r + d2) * (1 - smoothstep(lim.reach * 0.45, lim.reach, Math.sqrt(d2)));
+      const front = clamp(dot(d, h.n) / dl * 0.7 + 0.4, 0, 1);
+      const facing = clamp(dot(n, d) / dl * 0.6 + 0.4, 0, 1);
+      lw += fall * front * facing * LOOK.bGain * (0.2126 * h.c.r + 0.7152 * h.c.g + 0.0722 * h.c.b);
+    }
+    L += lim.cap * (1 - Math.exp(-lw / lim.cap));
   }
   return 1.3 * (1 - Math.exp(-L / 1.05));
 }
@@ -193,11 +227,14 @@ export function hatchLights(room, colors) {
 }
 export function setLightUniforms(material, room, lights) {
   const u = material.uniforms;
+  u.uRoomK.value = roomLightK(room);
+  const lim = hatchLightLimits(room); u.uCap.value = lim.cap; u.uReach.value = lim.reach;
   u.uCurMin.value.set(...room.inner.min); u.uCurMax.value.set(...room.inner.max);
   u.uHatchCount.value = lights.length;
   lights.forEach((l, i) => {
     u.uHatchPos.value[i].set(l.p[0], l.p[1], l.p[2], l.r);
-    u.uHatchCol.value[i].set(l.c.r, l.c.g, l.c.b);
+    const k = l.boost ?? 1;
+    u.uHatchCol.value[i].set(l.c.r * k, l.c.g * k, l.c.b * k);
     u.uHatchN.value[i].set(...l.n);
   });
 }
@@ -273,7 +310,11 @@ function tunnelMesh(f, uv, hole, depth, hexNear, hexFar) {
 }
 
 // ---------------------------------------------------------------- 1兆円の立方体（一辺10m）の枠
-export const UNIT = { edge: 10, oku: 10000, inset: 0.05, thick: 0.035, dash: 0.6, gap: 0.3, color: SPACE.unit };
+// 枠は控えめに（作者の指示 2026-12-12）：細い実線（太さ 2.5cm。壁の目盛りの1m の線は 2.4cm）、その部屋の色を少し明るくした色、距離でかすむ。
+// 遠くでは空間になじみ、近づくと分かる。色は部屋ごと（unitColorOf）。SPACE.unit（白い色）は外から見た全体像の予備費の印だけが使う。
+export const UNIT = { edge: 10, oku: 10000, inset: 0.05, thick: 0.025, color: SPACE.unit, dl: 0.34, fade: 28, fadeMin: 0.3, textDl: 0.30 };
+/** 枠とその文字の色：部屋の色を少し明るくしただけの色 */
+export const unitColorOf = (base, dl = UNIT.dl) => shade(base, dl, -0.01);
 
 /**
  * 床の隅に置く1兆円の立方体の枠（three に依存しない計算。検査でも使う）。
@@ -346,7 +387,7 @@ export function unitText(oku) {
   return [head, `この部屋は その約${Math.round(1 / r)}分の1`];
 }
 
-function unitFrameMesh(fr) {
+function unitFrameMesh(fr, color, wallHex) {
   const pos = [];
   const t = UNIT.thick / 2;
   const boxAt = (p, q, a) => {
@@ -359,22 +400,31 @@ function unitFrameMesh(fr) {
       [v(0, 0, 0), v(0, 0, 1), v(1, 0, 1), v(1, 0, 0)], [v(0, 1, 0), v(1, 1, 0), v(1, 1, 1), v(0, 1, 1)]];
     for (const [A, B, C, D] of quads) pos.push(...A, ...B, ...C, ...A, ...C, ...D);
   };
+  // 細い実線（破線にしない）
   for (const [p, q] of fr.segments) {
     const a = [0, 1, 2].find((k) => Math.abs(q[k] - p[k]) > 1e-9);
-    const L = q[a] - p[a];
-    // 点線：立方体の角（box の端）から数える。角では必ず線を描く
-    const from = fr.box.min[a];
-    for (let s = from; s < p[a] + L; s += UNIT.dash + UNIT.gap) {
-      const s0 = Math.max(s, p[a]), s1 = Math.min(s + UNIT.dash, q[a]);
-      if (s1 - s0 < 0.02) continue;
-      const A = p.slice(), B = p.slice(); A[a] = s0; B[a] = s1;
-      boxAt(A, B, a);
-    }
+    boxAt(p, q, a);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.computeBoundingSphere();
-  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: UNIT.color, transparent: true, opacity: 0.9, depthWrite: false }));
+  // 壁と同じ距離のかすみ（hazeMax まで、同じ式）を、線の色にもかけ、さらに遠くでは線を薄くして空間になじませる
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(color) }, uWall: { value: new THREE.Color(wallHex).multiplyScalar(0.5) }, uOpacity: { value: LEVEL.unit },
+      uHaze: { value: LOOK.haze }, uHazeMax: { value: LOOK.hazeMax }, uFade: { value: UNIT.fade }, uFadeMin: { value: UNIT.fadeMin },
+    },
+    vertexShader: `varying float vDist; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform vec3 uColor; uniform vec3 uWall; uniform float uOpacity; uniform float uHaze; uniform float uHazeMax; uniform float uFade; uniform float uFadeMin; varying float vDist;
+      void main() {
+        float hz = uHazeMax * (1.0 - exp(-vDist / uHaze));
+        vec3 c = mix(uColor, uWall, hz);
+        float a = uOpacity * mix(uFadeMin, 1.0, exp(-vDist / uFade));
+        gl_FragColor = vec4(c, a);
+      }`,
+    transparent: true, depthWrite: false,
+  });
+  const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'unit-frame';
   mesh.renderOrder = 3;
   return mesh;
@@ -408,13 +458,13 @@ export function createRoom3D(L, colors, material, room) {
       const obj = { h, face: f, uv, to, group: new THREE.Group(), frames: [], baseColors: [], lightK: 1, dark: false };
       obj.group.name = `hatch ${h.id}`;
       if (h.sameSection) {
-        obj.frames.push(ringMesh(f, uv, h.outer, h.hole, shade(destHex, -0.2), 0.004));
+        // 同じ区分の中へ：この部屋と同系の、行き先の部屋の色の縁（少し暗い）
+        obj.frames.push(ringMesh(f, uv, h.outer, h.hole, shade(destHex, -0.1), 0.004));
       } else {
-        // 別の区分へ：行き先の区分の色の縁を、白い外枠と濃い内枠ではさむ（二重の縁）
-        const white = ringMesh(f, uv, h.outer + 0.14, h.outer, SPACE.hatchWhite, 0.004, { layer: 0 });
-        const fr = ringMesh(f, uv, h.outer, h.hole, shade(destSec, -0.04, 0.03), 0.004, { layer: 1 });
+        // 別の区分へ：行き先の区分の色の縁（あざやか）と、穴の内側の濃い内縁。白い枠はつけない
+        const fr = ringMesh(f, uv, h.outer, h.hole, shade(destSec, 0.0, 0.03), 0.004, { layer: 1 });
         const dark = ringMesh(f, uv, h.hole + Math.min(0.1, h.border * 0.5), h.hole, SPACE.hatchInner, 0.004, { layer: 2 });
-        obj.frames.push(white, fr, dark);
+        obj.frames.push(fr, dark);
       }
       for (const fr of obj.frames) { obj.group.add(fr); obj.baseColors.push(fr.material.color.clone()); }
       obj.origColors = obj.baseColors.map((c) => c.clone());
@@ -439,9 +489,9 @@ export function createRoom3D(L, colors, material, room) {
     });
   }
   const unit = unitFrameOf(room);
-  const unitMesh = unitFrameMesh(unit);
+  const unitMesh = unitFrameMesh(unit, unitColorOf(base), faceHex.wallX);
   group.add(unitMesh);
-  return { room, group, faces, hatchObjs, faceHex, floorMesh, unit, unitMesh, dressed: false, full: false, texts: [] };
+  return { room, group, faces, hatchObjs, faceHex, base, floorMesh, unit, unitMesh, dressed: false, full: false, texts: [] };
 }
 
 /** 部屋の形と文字を捨てる（GPU のバッファ・材質も解放する） */
@@ -628,7 +678,7 @@ function buildTexts(R, L, fw, keys, out, full) {
     const lines = U.text;
     const ext = [U.clip.max[0] - U.clip.min[0], U.clip.max[2] - U.clip.min[2]];
     // 立ったまま読める大きさ（目から数m 先の床）。小さい枠では枠の幅に合わせる
-    const F0 = clamp(Math.min(ext[0], ext[1]) * 0.05, 0.12, 0.26);
+    const F0 = clamp(Math.min(ext[0], ext[1]) * 0.035, 0.09, 0.17);
     const w0 = Math.max(...lines.map(widthEm));
     // 枠の隅から少し内側（隅から 1.2〜3m）に、文字の箱の中心を置く候補
     const cands = (F) => {
@@ -642,7 +692,7 @@ function buildTexts(R, L, fw, keys, out, full) {
       return out2.map((c) => ({ c, w, h }));
     };
     let got = null;
-    for (let F = F0; F >= 0.1 && !got; F *= 0.88) {
+    for (let F = F0; F >= 0.075 && !got; F *= 0.88) {
       for (const { c, w, h } of cands(F)) {
         const rect = blockRect(c, w + 0.1, h + 0.1, fr);
         if (!within(rect, faceBox(floorF), 0.05) || reserved.get(floorF.key).some((r) => rectHit(r, rect))) continue;
@@ -651,7 +701,7 @@ function buildTexts(R, L, fw, keys, out, full) {
       }
     }
     // 枠の隅の近くに置けなければ（小さい部屋で床のハッチの文字とぶつかるなど）、床のどこかに小さめに
-    for (let F = Math.min(F0, 0.2); F >= 0.08 && !got; F *= 0.88) {
+    for (let F = Math.min(F0, 0.14); F >= 0.065 && !got; F *= 0.88) {
       const w = w0 * F, h = 2 * F * 1.25;
       const eu = Math.abs(fr.ru[0]) * w + Math.abs(fr.uu[0]) * h, ev = Math.abs(fr.ru[1]) * w + Math.abs(fr.uu[1]) * h;
       const su = Math.max(0, (floorF.uLen - eu) / 2 - 0.1), sv = Math.max(0, (floorF.vLen - ev) / 2 - 0.1);
@@ -668,7 +718,7 @@ function buildTexts(R, L, fw, keys, out, full) {
       const eyeV = standEye(room);
       for (const f of faces.filter((x) => x.kind === 'wall' && want(x))) {
         const wfr = textFrame(f, fw);
-        for (let F = 0.2; F >= 0.08 && !got; F *= 0.88) {
+        for (let F = 0.14; F >= 0.065 && !got; F *= 0.88) {
           const w = w0 * F, h = 2 * F * 1.25;
           const su = Math.max(0, (f.uLen - w) / 2 - 0.1);
           const v0 = eyeV - (room.inner.min[1] + room.inner.max[1]) / 2;
@@ -683,8 +733,10 @@ function buildTexts(R, L, fw, keys, out, full) {
       }
     }
     if (got) {
-      const t = makeText({ text: lines.join('\n'), size: got.F, color: SPACE.unit, outline: SPACE.textLightOutline, outlineWidth: '8%', outlineOpacity: 0.6, lineHeight: 1.25 });
-      t.userData.fixedColor = true; // 枠と同じ色（光で切り替えない）
+      // 控えめに：部屋の色を明るくしただけの色、少し透かす（枠の線と同じ系統の色）
+      const t = makeText({ text: lines.join('\n'), size: got.F, color: unitColorOf(R.base, UNIT.textDl), outline: SPACE.textLightOutline, outlineWidth: '8%', outlineOpacity: 0.5, lineHeight: 1.25, opacity: 0.85 });
+      t.userData.fixedColor = true; // 枠と同じ系統の色（光で切り替えない）
+      t.userData.unitColor = unitColorOf(R.base, UNIT.textDl);
       const g = placeOnFace(t, toWorld(onFace, got.c, 0.02), frw.right, frw.up, onFace.n);
       g.name = 'unit-label';
       R.group.add(track(g, onFace, 'unit'));
@@ -859,7 +911,7 @@ export function applyRoomLight(R, lights) {
     const surf = surfaceAt(wp.toArray(), g.userData.faceKey);
     const fixed = g.userData.kind === 'unit';
     const op = 1;
-    const ch = fixed ? { dark: true, contrast: contrastRatio(rgbOf(SPACE.unit), surf) } : choose(surf, op);
+    const ch = fixed ? { dark: true, contrast: contrastRatio(rgbOf(unitColorOf(R.base, UNIT.textDl)), surf) } : choose(surf, op);
     total++; if (ch.dark) dark++;
     if (ch.contrast < minContrast) { minContrast = ch.contrast; worst = { kind: g.userData.kind, face: g.userData.faceKey }; }
     g.userData.dark = ch.dark; g.userData.contrast = ch.contrast;
@@ -871,7 +923,8 @@ export function applyRoomLight(R, lights) {
     });
   }
   for (const obj of R.hatchObjs.values()) {
-    obj.lightK = Math.min(1.15, topLightCPU(room, obj.worldCenter, obj.face.n) + 0.25);
+    // 縁は、穴から漏れる光で自分も光って見える：暗い部屋でも縁の色が沈まないよう、下限をおく
+    obj.lightK = clamp(topLightCPU(room, obj.worldCenter, obj.face.n) + 0.25, RIM_MIN, 1.15);
     if (obj.labelGroup) {
       const ch = choose(surfaceAt(obj.labelGroup.getWorldPosition(wp).toArray(), obj.face.key));
       obj.dark = ch.dark; obj.contrast = ch.contrast;
@@ -885,7 +938,13 @@ export function applyRoomLight(R, lights) {
 
 // ---------------------------------------------------------------- ハッチの状態（訪れた部屋へのハッチ、通ったハッチ）と強調
 const GRAY = new THREE.Color(SPACE.visitedGray);
-const HILITE = new THREE.Color(SPACE.highlight);
+/** 縁の明るさの下限（光 k）。強調したとき、縁の色をどれだけ明るくするか（OKLCH の L・C の増分、L の上限＝白っぽくならないように） */
+const RIM_MIN = 0.8;
+export const HILITE = { dl: 0.2, dc: 0.04, lMax: 0.8, glow: 2.4 };
+const hiliteColor = (c) => {
+  const o = hexToOklch('#' + c.getHexString());
+  return new THREE.Color(oklchToHex({ l: Math.min(HILITE.lMax, o.l + HILITE.dl), c: o.c + HILITE.dc, h: o.h }));
+};
 /**
  * まだ訪れていない部屋へのハッチ：もとの色（あざやか）。
  * 訪れた部屋へのハッチ：縁の色を灰色に寄せ、行き先の文字も灰色に。
@@ -895,18 +954,25 @@ export function setHatchState(obj, { visitedDest = false, passed = false } = {})
   obj.state = { visitedDest, passed };
   obj.baseColors = obj.origColors.map((c) => {
     const o = c.clone();
-    if (visitedDest) { const l = o.r * 0.3 + o.g * 0.59 + o.b * 0.11; o.lerp(new THREE.Color(l, l, l), 0.75).lerp(GRAY, 0.5); }
+    if (visitedDest) { const l = o.r * 0.3 + o.g * 0.59 + o.b * 0.11; o.lerp(new THREE.Color(l, l, l), 0.75).lerp(GRAY, 0.5).multiplyScalar(0.72); } // 灰色の縁。縁の下限の明るさ（RIM_MIN）で白っぽく見えないよう少し落とす
     return o;
   });
   obj.passRing.visible = passed;
   highlightHatch(obj, !!obj.on);
 }
-/** ハッチを強調する（選んでいる・カーソルが重なっている） */
+/**
+ * ハッチを強調する（選んでいる・カーソルが重なっている）。白い枠は使わない：
+ * 縁の色（行き先の色）を明るく・あざやかにし（色相は変えない）、そのハッチの漏れ光を強める（main.js の highlight が光の強さを上げる）。
+ * 行き先の文字は一回り大きく、面との明るさの差が最大の色になり、行き先の札が出る。色の違いだけに頼らない。
+ */
 export function highlightHatch(obj, on) {
   obj.on = on;
   obj.frames.forEach((fr, i) => {
-    fr.material.color.copy(obj.baseColors[i]).multiplyScalar(obj.lightK ?? 1);
-    if (on) fr.material.color.lerp(HILITE, i === (obj.frames.length > 1 ? 1 : 0) ? 0.75 : 0.3);
+    fr.material.color.copy(obj.baseColors[i]);
+    if (i === 0) { // 縁（内縁の濃い線はそのまま）
+      fr.material.color.multiplyScalar(obj.lightK ?? 1);
+      if (on) fr.material.color.copy(hiliteColor(obj.baseColors[0])).multiplyScalar(Math.max(1, obj.lightK ?? 1));
+    }
   });
   styleLabel(obj, on);
 }
@@ -916,8 +982,11 @@ export function styleLabel(obj, on) {
   if (!t) return;
   t.userData.hatchLabel = true;
   const v = obj.state?.visitedDest;
-  if (on) { t.color = 0x000000; t.outlineColor = 0xffe27a; t.outlineOpacity = 1; }
-  else if (obj.dark) { t.color = v ? 0xa3a8b2 : LIGHT_TEXT; t.outlineColor = DARK_OUTLINE; t.outlineOpacity = 0.6; }
+  if (on) {
+    // 選んでいる：一回り大きく、面との明るさの差が最大の色（暗い所は明るい文字、明るい所は暗い文字）
+    if (obj.dark) { t.color = 0xffffff; t.outlineColor = DARK_OUTLINE; } else { t.color = 0x000000; t.outlineColor = SPACE.textDarkOutline; }
+    t.outlineOpacity = 1;
+  } else if (obj.dark) { t.color = v ? 0xa3a8b2 : LIGHT_TEXT; t.outlineColor = DARK_OUTLINE; t.outlineOpacity = 0.6; }
   else { t.color = v ? 0x5f6672 : SPACE.textDark; t.outlineColor = SPACE.textDarkOutline; t.outlineOpacity = v ? 0.6 : 0.9; }
   t.fontSize = t.userData.fs0 ?? (t.userData.fs0 = t.fontSize);
   if (on) t.fontSize = t.userData.fs0 * 1.15;

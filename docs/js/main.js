@@ -7,7 +7,7 @@ import { loadLayout } from './layoutCache.js';
 import { normalizeHatches, hatchOverlaps, HATCH } from './hatchsize.js';
 import {
   roomColors, createRoom3D, disposeRoom3D, dressRoom, reorientRoom, makeWallMaterial, setHatchState, highlightHatch,
-  hatchLights, setLightUniforms, applyRoomLight, lightAtCPU, BG_INSIDE, formatAmount, listHeading, unitText, unitFrameOf, UNIT,
+  hatchLights, setLightUniforms, applyRoomLight, lightAtCPU, BG_INSIDE, formatAmount, listHeading, unitText, unitFrameOf, UNIT, HILITE,
 } from './room.js';
 import { buildTransit, buildWalk, homeOf, frameTurns, dirOf, yawOf, pitchOf, mixAngle, standEye, floorSpot, floorMargin, overFloorHole, MIN_FLOOR_CLEAR } from './motion.js';
 import { createMinimap } from './minimap.js';
@@ -426,6 +426,9 @@ async function main() {
     const obj = R(S.roomId)?.hatchObjs.get(id);
     if (!obj) return;
     highlightHatch(obj, on);
+    // そのハッチの漏れ光を強める（縁を明るくするのと合わせて、選ばれていることが分かる）
+    const room = L.byId.get(S.roomId), i = room.hatches.findIndex((h) => h.id === id);
+    if (S.lights[i]) { S.lights[i].boost = on ? HILITE.glow : 1; setLightUniforms(wallMat, room, S.lights); }
     requestRender();
   }
   function setHover(id) {
@@ -629,7 +632,7 @@ async function main() {
   lg('<span class="sw" style="background:#8f9bb0;opacity:.95"></span>濃い箱：訪れた部屋（<span class="vis"></span>）');
   lg('<span class="sw" style="background:#8f9bb0;opacity:.3"></span>淡い箱：まだの部屋');
   lg('<span class="sw" style="background:#ff5a36;border-color:#ff5a36"></span>線：たどった道筋（点が今いる部屋）');
-  if (yobi) lg('<span class="sw dash"></span>点線の立方体：予備費（1兆円、一辺約10m）。全体の内側にあり、ほかの箱の手前に重ねて描いています。部屋の床の隅の点線の枠と同じ大きさです。');
+  if (yobi) lg('<span class="sw dash"></span>点線の立方体：予備費（1兆円、一辺約10m）。全体の内側にあり、ほかの箱の手前に重ねて描いています。部屋の床の隅にある細い線の枠と同じ大きさです。');
   lg('<span style="font-size:12px;color:#aab3c0">ドラッグで回す・ホイールで寄る</span>');
   // 出典（R002-09：全件を DOM で組む）
   const srcEl = legendEl.querySelector('.source');
@@ -885,7 +888,7 @@ async function main() {
   reportMissing();
   statusEl.hidden = true;
   render();
-  if (start.name === '予備費') showToast('この部屋が1兆円。一辺およそ10メートル（1,000㎥）です。床の隅の点線の枠が1兆円の立方体。床を押すとそこへ歩き、ハッチを選ぶと隣の部屋へ。', 10000);
+  if (start.name === '予備費') showToast('この部屋が1兆円。一辺およそ10メートル（1,000㎥）です。床の隅の細い線の枠が1兆円の立方体。床を押すとそこへ歩き、ハッチを選ぶと隣の部屋へ。', 10000);
   if (!still) requestAnimationFrame(tick);
 
   // ---------------------------------------------------------------- テスト用の入口
@@ -937,7 +940,11 @@ async function main() {
         const to = L.byId.get(o.h.to);
         return { id: o.h.id, to: to.id, toName: to.name, toValue: to.value, kind: o.h.kind, sameSection: o.h.sameSection, hole: o.h.hole, outer: o.h.outer, border: o.h.border,
           center: o.worldCenter, screen: screenOf(o.worldCenter), labelForced: o.labelForced, label: o.label?.text,
-          visitedDest: o.state.visitedDest, passed: o.state.passed, ring: o.passRing.visible, frameColor: '#' + o.frames[0].material.color.getHexString(), dark: o.dark };
+          visitedDest: o.state.visitedDest, passed: o.state.passed, ring: o.passRing.visible, frameColor: '#' + o.frames[0].material.color.getHexString(), dark: o.dark,
+          // 強調の検査用：縁（frames）の色すべて、強調中か、漏れ光の強め方、文字の大きさ、穴の画面上の箱（画素）
+          frameColors: o.frames.map((f) => '#' + f.material.color.getHexString()), on: !!o.on,
+          glowBoost: S.lights[L.byId.get(S.roomId).hatches.findIndex((x) => x.id === o.h.id)]?.boost ?? 1, labelSize: o.label?.fontSize ?? null,
+          holeBox: (() => { const q = o.corners.map(screenOf); return { x0: Math.min(...q.map((v) => v.x)), x1: Math.max(...q.map((v) => v.x)), y0: Math.min(...q.map((v) => v.y)), y1: Math.max(...q.map((v) => v.y)) }; })() };
       });
     },
     async look(yawDeg, pitchDeg) { stopAnim(); S.yaw = yawDeg * DEG; S.pitch = pitchDeg * DEG; return settle(); },
@@ -1151,6 +1158,23 @@ async function main() {
         out.push(lightAtCPU(r, p, [0, 1, 0], S.lights) / lightAtCPU(r, p, [0, 1, 0], []));
       }
       return { ratios: out, min: out.length ? Math.min(...out) : null };
+    },
+    /**
+     * 測定用：文字・1兆円の枠・壁の目盛りの線を隠す／戻す（隠した画と隠さない画の画素の差から、文字・枠・線と背景の明暗の差を測る）。
+     * hide = { texts, unit, lines } の真偽。呼ぶたびに、指定しなかったものは見える状態に戻す。
+     */
+    async hideLayers(hide = {}) {
+      for (const r of R3.values()) {
+        if (r.unitMesh) r.unitMesh.visible = !hide.unit;
+        for (const g of r.texts ?? []) {
+          if (hide.texts) { if (g.userData.vis0 === undefined) { g.userData.vis0 = g.visible; g.visible = false; } }
+          else if (g.userData.vis0 !== undefined) { g.visible = g.userData.vis0; delete g.userData.vis0; }
+        }
+      }
+      wallMat.uniforms.uLines.value = hide.lines ? 0 : 1;
+      wallMat.uniforms.uGridOn.value = hide.lines ? 0 : 1;
+      render();
+      return true;
     },
     async showItems(on = true) { if (on) openItems(); else closeItems(); await settle(); return !itemsEl.hidden; },
     setReduced(v) { reduced = !!v; return reduced; },
