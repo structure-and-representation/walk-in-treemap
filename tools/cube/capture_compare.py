@@ -40,7 +40,9 @@ def scenes(pick, many):
         ("largest", f"いちばん大きい部屋（{pick['largestName']}）", f"await __cube.goto({json.dumps(pick['largest'])});"),
         ("smallest", f"いちばん小さい部屋（{pick['smallestName']}）", f"await __cube.goto({json.dumps(pick['smallest'])});"),
         ("plate", f"板のように薄い部屋（{pick['plateName']}）", f"await __cube.goto({json.dumps(pick['plate'])});"),
-        ("many", f"ハッチが多く並ぶ壁（{many['name']}、{many['n']}か所）",
+        ("many", f"ハッチが多く並ぶ壁（{many['name']}、{many['n']}か所。部屋の中ほどからそのうち1つの方を向く）",
+         f"await __cube.goto({json.dumps(many['room'])}); const r = __cube.state().room; await __cube.walkTo((r.inner.min[0]+r.inner.max[0])/2, (r.inner.min[2]+r.inner.max[2])/2); await __cube.lookAtHatch({json.dumps(many['mid'])}, {{ pitchOffset: 0 }});"),
+        ("manywall", f"ハッチが多く並ぶ壁を正面から（{many['name']}。直す前の画はなし）",
          f"await __cube.goto({json.dumps(many['room'])}); const r = __cube.state().room; await __cube.walkTo((r.inner.min[0]+r.inner.max[0])/2, (r.inner.min[2]+r.inner.max[2])/2); await __cube.lookAtHatch({json.dumps(many['mid'])}, {{ back: 0 }}); await __cube.look(__cube.state().yaw, 8);"),
         ("hover", "カーソルを重ねたハッチ（予備費）",
          "await __cube.goto('予備費'); const h = __cube.hatches().filter(x => x.kind === 'wall' && x.screen.onScreen).sort((a, b) => a.screen.x - b.screen.x)[0]; await __cube.hover(h.id, { x: h.screen.x, y: h.screen.y });"),
@@ -162,7 +164,7 @@ def main():
         allN = ["yobi", "largest", "smallest", "plate", "many", "hover", "keysel", "marks", "outside", "unit-large", "unit-yobi", "unit-mid"]
         compose(before, after, S / "cube-noframe-compare.png", allN,
                 [(before, 1, "直す前（既定の段）"), (after, 0, "直した後：段0（基準）"), (after, 1, "直した後：段1（既定・暗い）")])
-        compose(after, after, S / "cube-dark-compare.png", ["yobi", "largest", "smallest", "plate", "many", "unit-large", "unit-yobi", "unit-mid", "outside"],
+        compose(after, after, S / "cube-dark-compare.png", ["yobi", "largest", "smallest", "plate", "manywall", "unit-large", "unit-yobi", "unit-mid", "outside"],
                 [(after, 0, "段0（基準の暗さ）"), (after, 1, "段1（既定・はっきり暗い）")], w=640)
         return
     out = pathlib.Path(a.out)

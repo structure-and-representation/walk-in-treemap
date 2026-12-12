@@ -67,6 +67,8 @@ def measure_scene(pg, scene):
         bg_lum = float(np.mean(yb))
         hi, lo = max(t_lum, bg_lum), min(t_lum, bg_lum)
         ys, xs = np.nonzero(m)
+        if xs.min() <= 1 or ys.min() <= 1 or xs.max() >= m.shape[1] - 2 or ys.max() >= m.shape[0] - 2:
+            continue  # 画面の端で切れた文字は測らない
         (ratios if m.sum() >= 120 else small).append(((hi + 0.05) / (lo + 0.05), int(m.sum()), [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())]))
     if ratios:
         rs = sorted(r[0] for r in ratios)
@@ -97,7 +99,7 @@ def main():
     ap.add_argument("--phone", action="store_true")
     ap.add_argument("--json")
     ap.add_argument("--levels", default="0,1")
-    ap.add_argument("--scenes", default="yobi,largest,smallest,plate,many,unit-large,unit-yobi,unit-mid")
+    ap.add_argument("--scenes", default="yobi,largest,smallest,plate,many,manywall,unit-large,unit-yobi,unit-mid")
     a = ap.parse_args()
     OUT.mkdir(exist_ok=True)
     only = a.scenes.split(",")
