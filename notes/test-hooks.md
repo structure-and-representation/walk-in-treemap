@@ -6,12 +6,15 @@
 
 | クエリ | 意味 |
 |---|---|
-| なし／`?view=eye` | 出発点の部屋（順路の最初）の入口に立つ目線 |
+| なし／`?view=film` | 順路のフィルム（timeline.json → camera/rail.js）を開始画面つきで再生する。時計・再生操作・字幕あり |
+| `?view=eye` | 出発点の部屋（順路の最初）の入口に立つ固定の目線 |
 | `?view=eye&room=ID` | 指定した部屋の入口に立つ。ID は `区分/部屋`（例 `国債費/債務償還費`）。区分名・名前も可（同名が複数なら警告して順路で最初のもの）。見つからなければ警告を出し（`#status` と `console.warn`）、出発点の部屋に立つ |
 | `?view=top` | 真上の正射影 |
-| `&still=1` | 撮影用（`preserveDrawingBuffer: true`）。描画ループはもともと回していないので、最初の1フレームを描いて止まる |
-| `&t=秒` | 最初の時刻（今の Director は t によらない） |
-| `&wall2=1.1` | 2階層目の壁の高さ（m）を変える比較用 |
+| `&t=秒` | 順路上の時刻。開始画面を出さず、その時刻で止めておく |
+| `&still=1` | 撮影用（`preserveDrawingBuffer: true`）。開始画面を出さず、自動再生しない |
+| `&wall2=2.5` | 2階層目の壁の高さ（m）。既定は 1.1m |
+| `&rail=relaxedYaw` | レールの角の扱いを比べる（`asDesigned`／`longWindow`／`relaxedYaw`。既定は timeline.json の params） |
+| `&crowd=0` | 人影を1部屋1人（model.js の配置）にする。既定は 1兆円につき1人（crowd.js） |
 
 準備ができると `<body data-ready="1">`。失敗すると `<body data-error="1">` と `#status` にエラー文。
 
@@ -23,7 +26,11 @@
 |---|---|---|
 | `ready` | `Promise<{ view, roomId, still }>` | 最初の画を描き終えると解決。データやWebGLの失敗では reject |
 | `goto(roomId)` | `(string) => FrameState & { clearance }` | その部屋の入口に立つ固定の Director に切り替えて描く。見つからなければ例外。名前があいまいなら `console.warn` |
-| `seek(t)` | `(number) => FrameState` | 時刻 t の状態を作って反映し、描く（補間しない）。今の Director は t によらず同じ画 |
+| `seek(t)` | `(number) => FrameState` | 順路上の時刻 t へ飛び（時計・シークバー・字幕も追従）、状態を作って反映し、描く（補間しない）。同じ t → 同じ画 |
+| `film` | Film | `buildFilm` の結果：`duration`、`walkEnd`、`revealDuration`、`at(t)`（姿勢）、`times`（出来事の時刻表）、`cues`、`segments`、`polylines`、`warnings` |
+| `clock` / `player` | — | 時計（ui/clock.js）と再生操作（ui/player.js） |
+| `setReveal(r)` | `({ at(u, ctx, endPose) }) => FrameState` | 種明かしの差し込み口。t ≥ `film.walkEnd` で `r.at(t − walkEnd, …)` を使う。未設定なら終点で止まったまま |
+| `checkRail({dt})` | `() => { min, at, ok, badCount, … }` | 順路の全時刻で、カメラと壁の距離が 0.4m 以上かを調べる（描画しない） |
 | `state()` | `() => object` | 今の FrameState（`camera`, `fog`, `grid`, `walls`, `people`, `fade`, `roomId`, `view`, `t`）に加えて、`director`（id）、`duration`、`clearance`（カメラと壁の距離の検査）、`data`（データの検算結果）、`model`（部屋・壁・戸口などの数、`allDoorsOk`、`layoutMs`、`warnings`）、`render`（描画呼び出しの数と三角形の数） |
 | `duration` | `number` | 今の Director の長さ（秒）。固定の画は 0 |
 | `setDirector(d)` | `(Director) => FrameState` | 差し込み口（architecture.md 5章）。t を 0 に戻して描く |
@@ -43,6 +50,9 @@ await page.screenshot({ path: 'kokusai.png' });
 ```
 
 ## 撮影スクリプト
+
+通し確認は `tools/playthrough.py`（コンタクトシート、`--checks` で決定性と壁との距離。notes/playthrough-report.md）。
+
 
 `notes/screens/capture.py`（`docs/` を :8765 で配信しておく）。SwiftShader で WebGL を動かし、各画のあとに `__wit.state()` の一部を表示する。コンソールの error・pageerror・読み込みの失敗があれば終了コード 1。
 

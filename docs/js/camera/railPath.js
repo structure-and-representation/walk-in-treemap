@@ -10,6 +10,10 @@
 //   rail.at(t)               { t, x, y, yaw, heading, speed, roomId, s, phase, fade, yawRate, legIndex }
 //   rail.shapes              線分と円弧の列（図に描く用）
 //   rail.stats / rail.events / rail.warnings / rail.verify
+//
+// roomSpecs[部屋ID]：{ hold, holdAt, speed, via: [{x,y}], start: {x,y}, end: {x,y} }
+//   start：グループの最初の部屋で歩き出す点（戸口からではなく）。end：グループの最後の部屋で止まる点
+//   （既定は入口の軸上、奥行きの endAt）。どちらも部屋の内側の矩形（壁から clear）に置くこと。
 
 const D2R = Math.PI / 180;
 
@@ -228,19 +232,32 @@ function roomVertices(room, entry, exit, spec, cfg, warn) {
     const Gin = add(entry.door, nIn, aIn);
     verts.push(Gin);
     if (spec.via?.length) verts.push(...spec.via.map((p) => ({ ...p })));
-    const e = clamp(cfg.endAt * depth, aIn, Math.max(aIn, depth - m));
-    verts.push(add(entry.door, nIn, e));
+    if (spec.end) verts.push({ x: spec.end.x, y: spec.end.y }); // 終点を指定（タイムラインの止まる位置・戸口越しの立ち位置）
+    else {
+      const e = clamp(cfg.endAt * depth, aIn, Math.max(aIn, depth - m));
+      verts.push(add(entry.door, nIn, e));
+    }
   } else if (exit.door) {
     // 出口の軸上の途中から歩き出す
     aOut = gateLen(neg(nOut), exit.door);
     const depth = depthAlong(neg(nOut), exit.door);
     const dd = clamp(cfg.startAt * depth, Math.min(aOut + 0.5, depth - m), Math.max(m, depth - m));
     aOut = Math.max(0.3, Math.min(aOut, dd - 0.3));
-    verts.push(add(exit.door, nOut, -dd));
+    let start = spec.start ? { x: spec.start.x, y: spec.start.y } : null; // 歩き出す位置を指定できる
+    if (start) {
+      // 指定した出発点がほぼ出口の軸上（5cm以内。座標の丸め）なら軸に載せ、ゲートより戸口に近ければ
+      // ゲートをその点まで縮める（後ろへ戻る動きを作らない）
+      const ahead = (exit.door.x - start.x) * nOut.x + (exit.door.y - start.y) * nOut.y;
+      const side = Math.abs((exit.door.x - start.x) * nOut.y - (exit.door.y - start.y) * nOut.x);
+      if (side < 0.05 && ahead > 0) { start = add(exit.door, nOut, -ahead); aOut = Math.min(aOut, ahead); }
+    }
+    verts.push(start ?? add(exit.door, nOut, -dd));
     if (spec.via?.length) verts.push(...spec.via.map((p) => ({ ...p })));
     verts.push(add(exit.door, nOut, -aOut));
   } else {
-    verts.push(center());
+    verts.push(spec.start ? { x: spec.start.x, y: spec.start.y } : center());
+    if (spec.via?.length) verts.push(...spec.via.map((p) => ({ ...p })));
+    if (spec.end) verts.push({ x: spec.end.x, y: spec.end.y });
   }
 
   // 自動で足した迂回点（くぼみ回避）を、遠回りが最小になる位置に差し込む
@@ -542,7 +559,7 @@ export function buildRail(input = {}) {
     const exitIn = links[0] ?? null;
     // 先頭の部屋：入口になる戸口（暗転で飛んでくるときは戸口の中心から始める）
     let startEntry = null;
-    {
+    if (!roomSpecs[first.id]?.start) { // start を指定した部屋は、その点から歩き出す（戸口から始めない）
       const cands = (doorsOf.get(first.id) ?? []).filter((e) => !exitIn || e.idx !== exitIn.idx);
       cands.sort((a, b) => (a.isFrom ? 1 : 0) - (b.isFrom ? 1 : 0)); // 「to = この部屋」の戸口（順路の入口）を優先
       if (cands.length) startEntry = { door: cands[0].D, n: { x: -cands[0].outN.x, y: -cands[0].outN.y }, idx: cands[0].idx, start: true };

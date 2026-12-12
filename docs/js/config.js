@@ -10,9 +10,10 @@ export const PERSON_RADIUS = 0.2; // 肩幅の目安
 export const PERSON_SEGMENTS = { capsuleCap: 4, capsuleRadial: 10, head: [12, 8] }; // R001-12
 
 // 壁（m）。level 1 = 1階層目の境界（区分の区画）、level 2 = 2階層目の境界（区画の中の部屋）。天井はない。
-// 比較用に URL の ?wall2=1.1 でも 2階層目の高さを変えられる（main.js）。
+// 2階層目（内訳の壁）は目線（1.6m）より低い 1.1m が既定（route-plan.md 9章の論点2。S07〜S09 の「低い壁越しに見渡す」画の前提）。
+// 比較用に URL の ?wall2=2.5 で 2階層目の高さを変えられる（main.js）。
 export const WALL_THICKNESS = 0.3;
-export const WALL_HEIGHTS = { 1: 6, 2: 2.5 };
+export const WALL_HEIGHTS = { 1: 6, 2: 1.1 };
 export const FLOOR_THICKNESS = 0.2; // 上面が y=0
 
 // くぼみ（部屋にならない小さい費目）の縁取り
@@ -49,8 +50,16 @@ export const GRID_OPACITY = 0.12;
 // 光（壁と人影だけが受ける。床は MeshBasic で palette の色そのまま）
 export const LIGHTS = { ambient: 1.8, sun: 2.0, sunPosition: [-40, 100, 60] };
 
-// 人影：順路から最低これだけ離れた位置に置く（m）。満たせない部屋には置かない
-export const PEOPLE = { minRouteDistance: 1.2, wallMargin: 0.6, gridStep: 0.5 };
+// 人影（model.js の1部屋1人の配置と、crowd.js の人数を増やす配置で使う）
+//   人数 = clamp(round(金額 / perOku), min, max)。perOku は億円（10000 = 1兆円につき1人）
+//   minRouteDistance：歩く経路・順路の線から離す距離（m）。wallMargin：壁の面から。doorClear：戸口の中心から
+//   minSpacing／maxSpacing：人どうしの間隔の下限と上限の目安（m）。広い部屋は広さ÷人数から決め、置けなければ縮める
+//   fallbackRouteDistance：経路から minRouteDistance 離せない小さい部屋で、それでも置く下限（m）
+export const PEOPLE = {
+  perOku: 10000, min: 1, max: 40,
+  minRouteDistance: 1.2, wallMargin: 0.6, doorClear: 2.0, gridStep: 0.5,
+  minSpacing: 1.2, maxSpacing: 9, tries: 400, fallbackRouteDistance: 0.9,
+};
 
 // 色（床以外）。床の色は palette.js
 export const SKY_COLOR = '#dce9f4';

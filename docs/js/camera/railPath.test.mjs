@@ -9,7 +9,11 @@ import { dirname, resolve } from 'node:path';
 import { buildRail, buildWalls, wallDistance, largestRoomPerDivision, CONFIG_PRESETS, resolveConfig, wrapPi } from './railPath.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const layout = JSON.parse(readFileSync(resolve(here, '../../../spike/out/recommended.json'), 'utf8'));
+// 入力のレイアウト：既定は公開サイトの正本（docs/js/layoutWalk.js → model.js、docs/data/budget.json）。
+// 凍結した spike の結果で確かめるときは --spike（spike/out/recommended.json）。
+const layout = process.argv.includes('--spike')
+  ? JSON.parse(readFileSync(resolve(here, '../../../spike/out/recommended.json'), 'utf8'))
+  : (await import('../model.js')).buildSceneModel(JSON.parse(readFileSync(resolve(here, '../../data/budget.json'), 'utf8')));
 const { rooms, doors } = layout;
 const fullOrder = layout.route.rooms;
 const subsetOrder = largestRoomPerDivision(rooms, fullOrder);

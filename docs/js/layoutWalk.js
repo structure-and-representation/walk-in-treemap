@@ -360,7 +360,9 @@ export function computeRoute(norm, rects, opts = {}) {
   }
   const rooms = routeRooms(norm);
   const doors = [];
-  for (let i = 1; i < rooms.length; i++) doors.push(makeDoor(rooms[i - 1], rooms[i], R(rooms[i - 1]), R(rooms[i]), o));
+  // avoidNotches（くぼみを彫ったあとの最後の計算だけ）：戸口の開口をくぼみの縁から離す
+  const notchOf = (n) => (o.avoidNotches && n.notch ? [n.notch] : []);
+  for (let i = 1; i < rooms.length; i++) doors.push(makeDoor(rooms[i - 1], rooms[i], R(rooms[i - 1]), R(rooms[i]), o, [...notchOf(rooms[i - 1]), ...notchOf(rooms[i])]));
   const wp = [{ type: 'start', room: rooms[0].id, ...center(R(rooms[0])) }];
   for (let i = 1; i < rooms.length; i++) {
     const d = doors[i - 1];
@@ -380,7 +382,13 @@ export function computeRoute(norm, rects, opts = {}) {
   return { rooms: rooms.map((r) => r.id), level1, doors, waypoints: wp, length };
 }
 
-export function makeDoor(A, B, ra, rb, o = DEFAULTS) {
+/**
+ * 2部屋の共有辺に戸口を置く。notches（両側の部屋のくぼみの矩形）を渡すと、共有辺に接するくぼみの縁から
+ * 開口（幅＋両脇の壁 door.margin）を離して置く。くぼみが部屋の角にあり、別の辺に彫られていても、
+ * その縁が共有辺に接していれば対象（財務省のくぼみと国土交通省からの戸口の例：戸口の中心がくぼみの壁の面から 0.22m だった）。
+ * 離して置ける位置がなければ、従来どおりの位置にする。
+ */
+export function makeDoor(A, B, ra, rb, o = DEFAULTS, notches = []) {
   const level = A.parent && A.parent === B.parent ? 2 : 1;
   const e = sharedEdge(ra, rb);
   const base = { from: A.id, to: B.id, level };
@@ -391,7 +399,24 @@ export function makeDoor(A, B, ra, rb, o = DEFAULTS) {
   const ca = center(ra), cb = center(rb);
   const target = e.orient === 'v' ? (ca.y + cb.y) / 2 : (ca.x + cb.x) / 2;
   const lo = e.a + o.door.margin + width / 2, hi = e.b - o.door.margin - width / 2;
-  const pos = lo <= hi ? Math.min(hi, Math.max(lo, target)) : (e.a + e.b) / 2;
+  let pos = lo <= hi ? Math.min(hi, Math.max(lo, target)) : (e.a + e.b) / 2;
+  if (lo <= hi && notches.length) {
+    // 共有辺の上で、くぼみが接している範囲 → 戸口の中心が入ってはいけない範囲
+    const half = width / 2 + o.door.margin;
+    const bans = [];
+    for (const n of notches) {
+      const touches = e.orient === 'h' ? Math.abs(n.y0 - e.at) < 1e-4 || Math.abs(n.y1 - e.at) < 1e-4 : Math.abs(n.x0 - e.at) < 1e-4 || Math.abs(n.x1 - e.at) < 1e-4;
+      if (!touches) continue;
+      const [a, b] = e.orient === 'h' ? [n.x0, n.x1] : [n.y0, n.y1];
+      bans.push([a - half, b + half]);
+    }
+    const banned = (p) => bans.some(([a, b]) => p > a + 1e-9 && p < b - 1e-9);
+    if (bans.length && banned(pos)) {
+      // 許される位置のうち、元の目標に最も近いもの（範囲の端の候補から選ぶ）
+      const cands = [lo, hi, ...bans.flat()].filter((p) => p >= lo - 1e-9 && p <= hi + 1e-9 && !banned(p));
+      if (cands.length) pos = cands.sort((p, q) => Math.abs(p - target) - Math.abs(q - target))[0];
+    }
+  }
   const x = e.orient === 'v' ? e.at : pos, y = e.orient === 'v' ? pos : e.at;
   const nx = e.orient === 'v' ? Math.sign(cb.x - ca.x) : 0, ny = e.orient === 'h' ? Math.sign(cb.y - ca.y) : 0;
   return { ...base, orient: e.orient, available: e.length, usable, width, ok, x, y, nx, ny };
@@ -561,7 +586,7 @@ function finishLayout(norm, rects, o) {
   for (const n of [...norm.seq, ...norm.seq.flatMap((p) => p.routeKids)]) delete n.notch;
   const notches = carveNiches(norm, rects, route.doors, o);
   placeCells(norm, rects);
-  route = computeRoute(norm, rects, o);
+  route = computeRoute(norm, rects, { ...o, avoidNotches: true });
   const metrics = evaluate(norm, rects, route, o);
   const crossing = route.waypoints.slice(1).flatMap((w, i) => notches.filter((n) => segHitsRect(route.waypoints[i], w, n.rect)).map((n) => n.host));
   const inner = norm.seq.map((p, i) => (p.kind === 'hall' ? { parent: p.id, axis: variants[i][choice[i]].axis, partition: variants[i][choice[i]].partition, flipX: variants[i][choice[i]].fx, flipY: variants[i][choice[i]].fy } : null)).filter(Boolean);

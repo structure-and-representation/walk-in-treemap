@@ -2,17 +2,20 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>walk-in-treemap — 令和8年度一般会計歳出の中を歩く</title>
   <meta name="description" content="日本の令和8年度一般会計歳出（総額122兆3,092億円）のツリーマップを3D空間にして、その内部を目線の高さで進むデータ可視化。">
+  <link rel="stylesheet" href="./css/player.css">
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #dce9f4; font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; }
     #stage { position: fixed; inset: 0; }
     #stage canvas { display: block; width: 100%; height: 100%; }
-    #status { position: fixed; left: 12px; bottom: 12px; margin: 0; padding: 6px 10px; border-radius: 4px;
+    /* 読み込み中・警告の表示。操作部（左下）と重ならないよう左上に置く */
+    #status { position: fixed; left: 12px; top: 12px; z-index: 30; margin: 0; padding: 6px 10px; border-radius: 4px;
       background: rgba(255, 255, 255, .85); color: #333; font-size: 14px; }
     #status[hidden] { display: none; }
-    #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+    /* 暗転の層（FrameState.fade）。字幕と操作部（.wit-ui、z-index 20）より下 */
+    #fade { position: fixed; inset: 0; z-index: 10; background: #000; opacity: 0; pointer-events: none; }
   </style>
   <script type="importmap">
   {
