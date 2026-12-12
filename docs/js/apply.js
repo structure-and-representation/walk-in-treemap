@@ -41,5 +41,7 @@ export function applyState(state, rig) {
   parts.people.userData.material.opacity = state.people.opacity;
   parts.people.visible = state.people.opacity > 0;
   if (rig.fadeEl) rig.fadeEl.style.opacity = String(state.fade ?? 0);
+  // 3Dの文字（text/labels.js の createLabels の戻り値。setOpacity を持つ）。main.js が rig.text3d に置いたときだけ
+  if (rig.text3d?.setOpacity) rig.text3d.setOpacity(state.text3d?.opacity ?? 1);
   return cam;
 }

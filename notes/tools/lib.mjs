@@ -15,13 +15,14 @@ import { dirname, resolve } from 'node:path';
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 // ---------------------------------------------------------------- 定数
-// rail-camera.md 10章の初期値。角の扱いは同 13章 論点1 の (a)「窓 1m＋8m、歩行中 10°/s」。
+// rail-camera.md 10章の初期値。角の扱いは同 13章 論点1 の (b)「窓 1m＋5m、歩行中 15°/s」（relaxedYaw。2026-12-12 統合で (a) から変更：
+// 経済協力費の角で壁を見つめて止まる画をなくすため。戸口での見る方位の最大も 62° → 47° に下がる）。
 export const P = {
   vWalk: 1.4, vDoor: 0.8, Te: 0.5,
   HT: 0.15, clear: 0.6, approach: 1.5, sharpMax: 10 * Math.PI / 180,
   rPref: 8,
-  Lb: 1, Lf: 8,
-  yawWalk: 10 * Math.PI / 180,
+  Lb: 1, Lf: 5,
+  yawWalk: 15 * Math.PI / 180,
   turnRate: 12 * Math.PI / 180, turnEase: 0.75,
   pitchRate: 4 * Math.PI / 180,
   dip: 0.3,                 // 黒へ 0.3 秒、戻すのに 0.3 秒

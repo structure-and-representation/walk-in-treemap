@@ -34,7 +34,8 @@ const segDist = (p, u, v) => {
 
 /**
  * @param model  SceneModel（rooms, doors, route）
- * @param opts   { paths: [[{x,y}...]...]（避ける折れ線。レールの区間ごと）, rule: PEOPLE の上書き }
+ * @param opts   { paths: [[{x,y}...]...]（避ける折れ線。レールの区間ごと）, avoid: [{x,y}]（カメラが止まる点。rule.stopClear 以内に置かない）,
+ *                 views: [{x,y,yaw}]（歩く間のカメラの姿勢の標本。その正面の扇 ±viewHalfDeg・viewClear m 以内に置かない）, rule: PEOPLE の上書き }
  */
 export function placeCrowd(model, opts = {}) {
   const rule = { ...PEOPLE, ...(opts.rule ?? {}) };
@@ -53,7 +54,16 @@ export function placeCrowd(model, opts = {}) {
     const near = lines.filter(([u, v]) => Math.max(u.x, v.x) > r.x0 - 5 && Math.min(u.x, v.x) < r.x1 + 5 && Math.max(u.y, v.y) > r.y0 - 5 && Math.min(u.y, v.y) < r.y1 + 5);
     const doors = model.doors.filter((d) => d.from === r.id || d.to === r.id);
     const routeD = (p) => near.reduce((s, [u, v]) => Math.min(s, segDist(p, u, v)), Infinity);
-    const free = (p) => {
+    const stops = (opts.avoid ?? []).filter((q) => q.x > r.x0 - rule.stopClear && q.x < r.x1 + rule.stopClear && q.y > r.y0 - rule.stopClear && q.y < r.y1 + rule.stopClear);
+    const views = (opts.views ?? []).filter((q) => q.x > r.x0 - rule.viewClear && q.x < r.x1 + rule.viewClear && q.y > r.y0 - rule.viewClear && q.y < r.y1 + rule.viewClear);
+    const cosHalf = Math.cos((rule.viewHalfDeg * Math.PI) / 180);
+    const inView = (p, clear) => views.some((q) => {
+      const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy);
+      return d < clear && (dx * Math.cos(q.yaw) + dy * Math.sin(q.yaw)) > d * cosHalf;
+    });
+    const free = (p, clear = rule.stopClear, vclear = rule.viewClear) => {
+      if (stops.some((q) => Math.hypot(p.x - q.x, p.y - q.y) < clear)) return false;
+      if (inView(p, vclear)) return false;
       const n = r.notch;
       if (n && p.x > n.x0 - 0.6 && p.x < n.x1 + 0.6 && p.y > n.y0 - 0.6 && p.y < n.y1 + 0.6) return false;
       return !doors.some((d) => Math.hypot(p.x - d.x, p.y - d.y) < rule.doorClear);
@@ -79,7 +89,7 @@ export function placeCrowd(model, opts = {}) {
       const step = Math.max(0.25, Math.min(X1 - X0, Y1 - Y0) / 16);
       for (let x = X0; x <= X1 + 1e-9; x += step) for (let y = Y0; y <= Y1 + 1e-9; y += step) {
         const p = { x, y };
-        if (!free(p)) continue;
+        if (!free(p, rule.stopClear * 0.6, rule.viewClear * 0.6)) continue; // 止まる点が中にある小さい部屋でも、物差しの1人は残す
         const d = routeD(p);
         if (!best || d > best.d) best = { ...p, d };
       }

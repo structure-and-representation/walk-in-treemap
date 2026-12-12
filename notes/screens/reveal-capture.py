@@ -25,7 +25,7 @@ args = ap.parse_args()
 
 OUT = pathlib.Path(__file__).parent
 SIZES = {"landscape": (1280, 720, 1), "portrait": (390, 844, 2), "fullhd": (1920, 1080, 1)}
-TIMES = [0, 2, 4, 6, 8, 10, 12, 13.5, 14, 16, 17, 18, 20, 22, 24, 26, 28, 30, 32]
+TIMES = [0, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 26, 28, 30, 32]  # 2026-12-12 の時間割（斜めの区間 8〜12秒）に合わせた
 ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
 PHASE = {"hold": "R0", "rise": "R1", "crane": "R2", "beat": "R2h", "flatten": "R3", "final": "R4", "end": "END"}
 

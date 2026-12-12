@@ -21,8 +21,8 @@
     "doorZone": "ゲート〜ゲート（戸口の前後 1.5m ずつ）を 0.8m/s",
     "corner": {
       "lookBehind": 1,
-      "lookAhead": 8,
-      "yawWalkDegPerSec": 10
+      "lookAhead": 5,
+      "yawWalkDegPerSec": 14.999999999999998
     },
     "turnDegPerSec": 12,
     "turnEaseSeconds": 0.75,
@@ -32,8 +32,8 @@
     },
     "fadeIn": 1.5
   },
-  "duration": 233.7,
-  "walkEnd": 201.7,
+  "duration": 237.7,
+  "walkEnd": 205.7,
   "route": [
     "中小企業対策費",
     "経済協力費",
@@ -114,7 +114,7 @@
       "estimate": {
         "enter": 8.8,
         "walkMeters": 7.6,
-        "seconds": 8.8
+        "seconds": 8.7
       }
     },
     {
@@ -139,9 +139,9 @@
       "actions": [],
       "faceTarget": null,
       "estimate": {
-        "enter": 17.6,
+        "enter": 17.4,
         "walkMeters": 5.9,
-        "seconds": 6.9
+        "seconds": 6.7
       }
     },
     {
@@ -166,9 +166,9 @@
       "actions": [],
       "faceTarget": null,
       "estimate": {
-        "enter": 24.5,
+        "enter": 24.2,
         "walkMeters": 6.2,
-        "seconds": 7.2
+        "seconds": 7
       }
     },
     {
@@ -212,9 +212,9 @@
       ],
       "faceTarget": null,
       "estimate": {
-        "enter": 31.7,
+        "enter": 31.2,
         "walkMeters": 5.9,
-        "seconds": 18.5
+        "seconds": 18.4
       }
     },
     {
@@ -244,7 +244,7 @@
       "actions": [],
       "faceTarget": null,
       "estimate": {
-        "enter": 50.8,
+        "enter": 50.2,
         "walkMeters": 9.8,
         "seconds": 8.5
       }
@@ -279,7 +279,7 @@
       ],
       "faceTarget": null,
       "estimate": {
-        "enter": 59.3,
+        "enter": 58.7,
         "walkMeters": 0,
         "seconds": 5
       }
@@ -311,7 +311,7 @@
       "actions": [],
       "faceTarget": null,
       "estimate": {
-        "enter": 64.9,
+        "enter": 64.3,
         "walkMeters": 10.9,
         "seconds": 10
       }
@@ -346,7 +346,7 @@
       ],
       "faceTarget": null,
       "estimate": {
-        "enter": 74.9,
+        "enter": 74.3,
         "walkMeters": 10.6,
         "seconds": 16.7
       }
@@ -378,7 +378,7 @@
       "actions": [],
       "faceTarget": null,
       "estimate": {
-        "enter": 92.2,
+        "enter": 91.6,
         "walkMeters": 30.9,
         "seconds": 25.7
       }
@@ -423,7 +423,7 @@
       ],
       "faceTarget": null,
       "estimate": {
-        "enter": 117.9,
+        "enter": 117.3,
         "walkMeters": 13,
         "seconds": 20
       }
@@ -455,7 +455,7 @@
       "actions": [],
       "faceTarget": null,
       "estimate": {
-        "enter": 138.6,
+        "enter": 138,
         "walkMeters": 7.5,
         "seconds": 9.2
       }
@@ -479,7 +479,7 @@
       "pre": [],
       "stopAt": {
         "x": 17.73,
-        "y": 55.37
+        "y": 50.53
       },
       "endAt": null,
       "actions": [
@@ -504,9 +504,9 @@
       ],
       "faceTarget": null,
       "estimate": {
-        "enter": 147.8,
-        "walkMeters": 29.2,
-        "seconds": 42.7
+        "enter": 147.1,
+        "walkMeters": 30.9,
+        "seconds": 47.4
       }
     },
     {
@@ -537,7 +537,7 @@
         "y": 55.3
       },
       "estimate": {
-        "enter": 190.5,
+        "enter": 194.5,
         "walkMeters": 14.1,
         "seconds": 11.2
       }
@@ -545,20 +545,20 @@
   ],
   "dips": [
     {
-      "start": 50.2,
-      "end": 50.8
+      "start": 49.6,
+      "end": 50.2
     },
     {
-      "start": 64.3,
-      "end": 64.9
+      "start": 63.7,
+      "end": 64.3
     },
     {
-      "start": 91.6,
-      "end": 92.2
+      "start": 91,
+      "end": 91.6
     },
     {
-      "start": 138,
-      "end": 138.6
+      "start": 137.4,
+      "end": 138
     }
   ],
   "shots": [
@@ -573,55 +573,55 @@
       "id": "S02",
       "act": 1,
       "start": 7.5,
-      "end": 31.7,
+      "end": 31.2,
       "place": "中小企業対策費 → 経済協力費 → エネルギー対策費の2室（電源開発促進勘定へ繰入 → エネルギー需給勘定へ繰入）"
     },
     {
       "id": "S03",
       "act": 1,
-      "start": 31.7,
-      "end": 50.2,
+      "start": 31.2,
+      "end": 49.6,
       "place": "予備費（11.7m×9.0m。ちょうど1兆円）。南東の隅に恩給関係費のくぼみ"
     },
     {
       "id": "S04",
       "act": 2,
-      "start": 50.8,
-      "end": 64.3,
+      "start": 50.2,
+      "end": 63.7,
       "place": "防衛装備庁（16.7m×5.4m）→ 防衛本省（16.7m×48.5m）への戸口"
     },
     {
       "id": "S05",
       "act": 2,
-      "start": 64.9,
-      "end": 91.6,
+      "start": 64.3,
+      "end": 91,
       "place": "地方特例交付金（18.9m×4.3m の前室）→ 地方交付税交付金（18.9m×106.3m）"
     },
     {
       "id": "S06",
       "act": 3,
-      "start": 92.2,
-      "end": 117.9,
+      "start": 91.6,
+      "end": 117.3,
       "place": "利子及割引料（26.5m×49.2m）"
     },
     {
       "id": "S07",
       "act": 3,
-      "start": 117.9,
-      "end": 138,
+      "start": 117.3,
+      "end": 137.4,
       "place": "債務償還費（37.1m×49.2m）"
     },
     {
       "id": "S08",
       "act": 3,
-      "start": 138.6,
-      "end": 147.8,
+      "start": 138,
+      "end": 147.1,
       "place": "保健衛生対策費（3.1m×12.1m）。債務償還費との境の高い壁の戸口から"
     },
     {
       "id": "S09",
       "act": 3,
-      "start": 147.8,
+      "start": 147.1,
       "end": 172.3,
       "place": "少子化対策費（29.2m×12.1m）の中ほど"
     },
@@ -629,40 +629,40 @@
       "id": "S10",
       "act": 3,
       "start": 172.3,
-      "end": 201.7,
+      "end": 205.7,
       "place": "少子化対策費 → 介護給付費（31.3m×12.1m）"
     },
     {
       "id": "S11",
       "act": 4,
-      "start": 201.7,
-      "end": 208.2,
+      "start": 205.7,
+      "end": 211.7,
       "place": "介護給付費の中ほど → 真上へ"
     },
     {
       "id": "S12",
       "act": 4,
-      "start": 208.2,
-      "end": 216.2,
+      "start": 211.7,
+      "end": 221.1,
       "place": "全体の中心の真上へ"
     },
     {
       "id": "S13",
       "act": 4,
-      "start": 216.2,
-      "end": 229.7,
+      "start": 221.1,
+      "end": 233.7,
       "place": "全体の真上"
     },
     {
       "id": "S14",
       "act": 4,
-      "start": 229.7,
-      "end": 233.7,
+      "start": 233.7,
+      "end": 237.7,
       "place": "—"
     }
   ],
   "reveal": {
-    "start": 201.7,
+    "start": 205.7,
     "from": {
       "x": 46.4,
       "y": 55.37
@@ -670,37 +670,37 @@
     "phases": [
       {
         "label": "R0 間（足音が止まる）",
-        "start": 201.7,
+        "start": 205.7,
         "seconds": 2.5
       },
       {
-        "label": "R1 浮上 1.6→12m",
-        "start": 204.2,
-        "seconds": 4
-      },
-      {
-        "label": "R2 俯瞰へ（順路の線を描く）",
+        "label": "R1 浮上 1.6→20m",
         "start": 208.2,
-        "seconds": 7
-      },
-      {
-        "label": "R2h 一拍（迷路の模型）",
-        "start": 215.2,
-        "seconds": 1
-      },
-      {
-        "label": "R3 平面化（ラベルが出る）",
-        "start": 216.2,
         "seconds": 3.5
       },
       {
+        "label": "R2 俯瞰へ（斜めから模型のように。順路の線を描く）",
+        "start": 211.7,
+        "seconds": 9
+      },
+      {
+        "label": "R2h 一拍",
+        "start": 220.7,
+        "seconds": 0.4
+      },
+      {
+        "label": "R3 平面化（ラベルが出る）",
+        "start": 221.1,
+        "seconds": 2.6
+      },
+      {
         "label": "R4 余韻（表題 20.5秒〜）",
-        "start": 219.7,
+        "start": 223.7,
         "seconds": 10
       },
       {
         "label": "終わりの画面（出典）",
-        "start": 229.7,
+        "start": 233.7,
         "seconds": 4
       }
     ],
@@ -746,8 +746,8 @@
     },
     {
       "id": "T04",
-      "start": 18.2,
-      "end": 21.7,
+      "start": 18,
+      "end": 21.5,
       "text": "エネルギー対策費、8,001億円。",
       "refs": [
         "エネルギー対策費"
@@ -759,8 +759,8 @@
     },
     {
       "id": "T05",
-      "start": 32.3,
-      "end": 35.8,
+      "start": 31.8,
+      "end": 35.3,
       "text": "予備費。1.0兆円。",
       "refs": [
         "予備費"
@@ -772,8 +772,8 @@
     },
     {
       "id": "T06",
-      "start": 38.8,
-      "end": 42.8,
+      "start": 38.2,
+      "end": 42.2,
       "text": "床は、100平方メートル。",
       "refs": [],
       "anchor": {
@@ -783,8 +783,8 @@
     },
     {
       "id": "T07",
-      "start": 43.1,
-      "end": 47.1,
+      "start": 42.5,
+      "end": 46.5,
       "text": "隅のくぼみは、恩給関係費。493億円。",
       "refs": [
         "恩給関係費"
@@ -796,8 +796,8 @@
     },
     {
       "id": "T08",
-      "start": 60.1,
-      "end": 63.7,
+      "start": 59.5,
+      "end": 63.1,
       "text": "防衛関係費、9.0兆円。",
       "refs": [
         "防衛関係費"
@@ -809,8 +809,8 @@
     },
     {
       "id": "T09",
-      "start": 84.1,
-      "end": 87.6,
+      "start": 83.5,
+      "end": 87,
       "text": "地方交付税交付金等、20.9兆円。",
       "refs": [
         "地方交付税交付金等"
@@ -822,8 +822,8 @@
     },
     {
       "id": "T10",
-      "start": 88,
-      "end": 91.4,
+      "start": 87.4,
+      "end": 90.8,
       "text": "奥の壁まで、およそ100メートル。",
       "refs": [],
       "anchor": {
@@ -833,8 +833,8 @@
     },
     {
       "id": "T11",
-      "start": 92.8,
-      "end": 96.3,
+      "start": 92.2,
+      "end": 95.7,
       "text": "国債費、31.3兆円。",
       "refs": [
         "国債費"
@@ -846,8 +846,8 @@
     },
     {
       "id": "T12",
-      "start": 96.8,
-      "end": 100.3,
+      "start": 96.2,
+      "end": 99.7,
       "text": "その利子の部屋。13.0兆円。",
       "refs": [
         "国債費/利子及割引料"
@@ -859,8 +859,8 @@
     },
     {
       "id": "T13",
-      "start": 118.9,
-      "end": 122.5,
+      "start": 118.3,
+      "end": 121.9,
       "text": "返済の部屋、債務償還費。18.2兆円。",
       "refs": [
         "国債費/債務償還費"
@@ -872,8 +872,8 @@
     },
     {
       "id": "T14",
-      "start": 139.2,
-      "end": 143,
+      "start": 138.6,
+      "end": 142.4,
       "text": "社会保障関係費、39.1兆円。",
       "refs": [
         "社会保障関係費"
@@ -885,8 +885,8 @@
     },
     {
       "id": "T15",
-      "start": 149.8,
-      "end": 153.3,
+      "start": 149.1,
+      "end": 152.6,
       "text": "予算のおよそ3分の1です。",
       "refs": [],
       "anchor": {
@@ -922,8 +922,8 @@
     },
     {
       "id": "T18",
-      "start": 223.7,
-      "end": 228.7,
+      "start": 227.7,
+      "end": 232.7,
       "text": "歩いてきた部屋は、すべてこの一枚の中にありました。",
       "refs": [],
       "anchor": {
@@ -933,8 +933,8 @@
     }
   ],
   "endCard": {
-    "start": 230,
-    "end": 233.5,
+    "start": 234,
+    "end": 237.5,
     "text": "令和8年度 一般会計歳出（当初予算）122.3兆円　出典：財務省",
     "refs": [
       "総額"

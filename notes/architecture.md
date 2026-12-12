@@ -140,7 +140,15 @@ FrameState = {
   grid: { opacity },                           // 0 で非表示
   walls: { heightScale: { 1: 倍率, 2: 倍率 } }, // level ごとの高さの倍率（壁を沈める演出用）。0 で非表示
   people: { opacity },                         // 0 で非表示
+  text3d: { opacity },                         // 壁面・床の3Dの文字（text/）の濃さ。既定 1。applyState は rig.text3d.setOpacity() があれば呼ぶ
   fade,                                        // 0..1。画面全体に重ねる黒（#fade）の不透明度
+  reveal: null | {                             // 種明かしの間だけ（camera/reveal.js の toFrameState）。2026-12-12 に正式に追加
+    phase,                                     // 'hold'|'rise'|'crane'|'beat'|'flatten'|'final'|'end'
+    u,                                         // 種明かしの開始からの秒
+    route: { draw, opacity },                  // 順路の線（描く割合 0..1、濃さ）
+    overlay: { progress, lineOpacity },        // 2D の重ね表示（treemap2d の setProgress・setLineOpacity）
+    title: { opacity }, endCard: { opacity },  // 表題、終わりの画面（出典・「もう一度」）
+  },
 }
 ```
 

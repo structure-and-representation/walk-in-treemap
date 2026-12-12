@@ -18,7 +18,9 @@ export const DEFAULT_STATE = Object.freeze({
   grid: { opacity: GRID_OPACITY },
   walls: { heightScale: { 1: 1, 2: 1 } },
   people: { opacity: 1 },
+  text3d: { opacity: 1 }, // 壁面・床の3Dの文字（text/ の担当）の濃さ。種明かしで下げる
   fade: 0,
+  reveal: null, // 種明かしの間だけ { phase, u, route, overlay, title, endCard }（4章）
 });
 
 /** 部分的な状態に既定値を補う（差し込む側は変えたいところだけ返せばよい）。 */
@@ -31,6 +33,7 @@ export function completeState(s = {}) {
     grid: { ...d.grid, ...(s.grid ?? {}) },
     walls: { heightScale: { ...d.walls.heightScale, ...(s.walls?.heightScale ?? {}) } },
     people: { ...d.people, ...(s.people ?? {}) },
+    text3d: { ...d.text3d, ...(s.text3d ?? {}) },
   };
 }
 

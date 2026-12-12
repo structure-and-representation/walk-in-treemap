@@ -10,6 +10,7 @@
 //   ov.setProgress(p);                                                  // 0〜1。ラベルが順路の順に現れる
 
 import { rectToScreen } from '../camera/fit.js';
+import { formatYen } from '../format.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -37,14 +38,9 @@ export const DEFAULTS = Object.freeze({
 
 // ---------------------------------------------------------------- 金額の書式
 
-/**
- * 金額（億円）の書式。notes/decisions.md の決定：
- * 1兆円以上は「39.1兆円」（小数1桁）、1兆円未満は「4,930億円」。
- */
-export function formatYen(oku) {
-  if (oku >= 10000) return `${(Math.round(oku / 1000) / 10).toFixed(1)}兆円`;
-  return `${Math.round(oku).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')}億円`;
-}
+// 金額の書式は docs/js/format.js に一本化した（字幕・壁面・床・種明かしで共通。notes/decisions.md）。
+// 以前ここにあった formatYen は、互換のため同じ関数を再び export する。
+export { formatYen };
 
 // ---------------------------------------------------------------- 文字の幅の見積もり
 
@@ -167,7 +163,8 @@ function overlaps(a, b, gap) {
  * @param {object} o.layout   spike/out/recommended.json の形 { width, height, order, rooms[], route{rooms[]} }
  * @param {object} [o.budget] data/budget.json の形。金額（公式の値）と出典 URL に使う。省略すると layout の値でリンクなし
  * @param {Array|Object|Function} [o.colors]  区分の色の表。
- *      配列＝layout.order の順（13区分）／オブジェクトか Map＝区分名 → 色／関数＝(区分名, 区分の番号) → 色。
+ *      配列＝layout.order の順（13区分）／オブジェクトか Map＝区分名 → 色／関数＝(区分名, 区分の番号, 部屋) → 色。
+ *      空間（3D の床）と同じ色にするなら (s, i, room) => room.color（palette.js が場面モデルに入れた色）。
  *      各要素は色の文字列。配列にすると、その区分の中の部屋に順番に（余りで回して）割り当てる。
  * @param {boolean} [o.fill=true]  区画を塗るか。3D の床に重ねるときは false
  * @param {object} [o.fit]  fitTransform() の結果。省略時は、あとで setTransform() で渡す
@@ -229,7 +226,7 @@ export function createTreemap2D({ container, layout, budget = null, colors = nul
     .treemap2d text{paint-order:stroke;stroke-linejoin:round}`;
   container.appendChild(svg);
 
-  let f = null, progress = 1, fillOn = !!fill, colorTable = colors;
+  let f = null, progress = 1, fillOn = !!fill, colorTable = colors, lineOpacity = 1;
   let labels = [];          // { id, group, order, el, box, link }
   let omitted = [];         // ラベルを置かなかった部屋 { id, reason }
   const rectEls = new Map();
@@ -238,7 +235,7 @@ export function createTreemap2D({ container, layout, budget = null, colors = nul
     const ci = order.indexOf(n.section);
     const t = colorTable;
     let c = null;
-    if (typeof t === 'function') c = t(n.section, ci);
+    if (typeof t === 'function') c = t(n.section, ci, n); // 3つ目は部屋（layout.rooms[] の項目。color を持つなら空間と同じ色にできる）
     else if (Array.isArray(t)) c = t[ci];
     else if (t instanceof Map) c = t.get(n.section);
     else if (t && typeof t === 'object') c = t[n.section];
@@ -271,6 +268,7 @@ export function createTreemap2D({ container, layout, budget = null, colors = nul
     }
     // 2. 線（塗りの上にまとめて描く。隣り合う区画の線が塗りで欠けないように）
     const gLine = el('g', { class: 't2d-lines', fill: 'none', stroke: opt.wallColor, 'stroke-linejoin': 'miter' }, svg);
+    gLine.style.opacity = String(lineOpacity); // 描き直しても濃さを保つ（setLineOpacity）
     const drawLine = (q, width, id, title) => {
       if (!(width > 0)) return null;
       const r = el('rect', { x: q.left, y: q.top, width: q.width, height: q.height, 'stroke-width': width, 'data-id': id }, gLine);
@@ -406,6 +404,13 @@ export function createTreemap2D({ container, layout, budget = null, colors = nul
     /** 0〜1。ラベルが順路の順に時間差で現れる。同じ p なら同じ表示（過去の呼び出しに依らない）。 */
     setProgress(p) { progress = clamp01(Number.isFinite(p) ? p : 0); applyProgress(); },
     getProgress() { return progress; },
+    /** 区切り線の濃さ 0〜1（種明かしで、壁の倒れが消えてから線を出す）。setTransform で描き直しても保つ。 */
+    setLineOpacity(o) {
+      lineOpacity = clamp01(Number.isFinite(o) ? o : 0);
+      const g = svg.querySelector('.t2d-lines');
+      if (g) g.style.opacity = String(lineOpacity);
+    },
+    getLineOpacity() { return lineOpacity; },
     /** 区画の塗りの有無。3D の床に重ねるときは false。 */
     setFill(on) { fillOn = !!on; const g = svg.querySelector('.t2d-fills'); if (g) g.style.display = fillOn ? '' : 'none'; },
     /** 色の表を差し替える。 */

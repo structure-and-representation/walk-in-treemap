@@ -20,25 +20,31 @@ import { fitTransform } from './fit.js';
 
 /** 既定値（秒は種明かし開始からの経過）。notes/reveal.md 6.2、docs/data/timeline.json の reveal.phases と同じ区切り。 */
 export const REVEAL_DEFAULTS = Object.freeze({
-  // 時刻
+  // 時刻（2026-12-12 統合で調整：斜めから模型のように見える区間を長く、真上からの平面化を短く。全体の尺は同じ）
   hold: [0.0, 2.5],          // R0 間
-  rise: [2.5, 6.5],          // R1 浮上（水平を見たまま 1.6 → 12m）
-  crane: [6.5, 13.5],        // R2 俯瞰へ（中心の真上へ、真下を向く）
-  beat: [13.5, 14.5],        // R2h 一拍（迷路の模型）
-  flatten: [14.5, 18.0],     // R3 平面化（ドリーズーム）。終点で正射へ切り替える
-  routeDraw: [9.0, 13.0],    // 順路の線を描く
+  rise: [2.5, 6.0],          // R1 浮上（水平を見たまま 1.6 → 20m、後半で −20°）
+  crane: [6.0, 15.0],        // R2 俯瞰へ（中心の真上へ、真下を向く）。craneWarp で中ほど（斜め）をゆっくり
+  beat: [15.0, 15.4],        // R2h 一拍（迷路の模型）
+  flatten: [15.4, 18.0],     // R3 平面化（ドリーズーム）。終点で正射へ切り替える。高さの対数を補間（flattenPow）
+  routeDraw: [8.5, 13.5],    // 順路の線を描く（斜めの区間）
   routeFade: [18.0, 19.0],   // routeMode 'fade' のとき、線を消す
-  extrasFade: [14.5, 17.0],  // 人影・格子線
-  labels: { start: 16.8, span: 3.0 },   // treemap2d の setProgress(p)：p = (u − start) / span
-  lines: [17.4, 18.0],       // 重ね表示の区切り線（SVG）を出す。壁の倒れが 1px を切ってから
+  extrasFade: [15.0, 17.0],  // 人影・格子線
+  text3dFade: [14.5, 16.0],  // 壁面・床の3Dの文字（text/ の担当）。2D のラベルと重ならないよう、平面化の前に消す
+  labels: { start: 17.0, span: 3.0 },   // treemap2d の setProgress(p)：p = (u − start) / span
+  lines: [17.5, 18.0],       // 重ね表示の区切り線（SVG）を出す。壁の倒れが 1px を切ってから（1280×720 で 0.6px）
   title: [20.5, 21.5],
   endCard: [28.0, 28.6],     // 終わりの画面（出典）。28秒から4秒
   duration: 32.0,            // 種明かし 28秒 ＋ 終わりの画面 4秒（timeline.json）
+  // 俯瞰へ（crane）の時間の歪め：[時刻の割合, 進み具合 kC] の点を単調な3次で結ぶ。
+  // 進み具合 0.40〜0.66（高さ 約25〜75m、俯角 約35〜78°。部屋と人影が模型のように見える）に、9秒のうち約4.8秒を使う
+  craneWarp: [[0, 0], [2.2 / 9, 0.40], [7 / 9, 0.66], [1, 1]],
+  // 平面化：log(高さ) を smoothstep(x^flattenPow) で補間する（画角の変化 ≤ 60°/s、高さの変化 ≤ 2%/(1/240秒) に収まる最短に近い形）
+  flattenPow: 1.5,
 
   // 幾何
   eyeY: 1.6,
-  riseY: 12,
-  risePitchDeg: -12,
+  riseY: 20,                 // 6m の壁より十分上（12m では手前の壁が画面の大半を占めた）
+  risePitchDeg: -20,
   fovEyeDeg: 60,
   // 正射へ切り替える画角。固定の 1° では 1920×1080 で壁の上端の跳びが 0.6px を超える
   // （notes/overlay-integration.md 5章）。画面ごとに、跳びが switchJumpPx 以下になる画角を求め、fovEndMaxDeg を上限にする。
@@ -49,6 +55,9 @@ export const REVEAL_DEFAULTS = Object.freeze({
 
   // 霧（高度に比例して遠ざける。値だけ動かす）
   fogNearPerH: 4, fogFarPerH: 12, fogNearMin: 30, fogFarMin: 300,
+  // 低い高度（壁の上に出た直後）では霧を近づけ、遠い壁ほど淡くして奥行きを分ける（空気遠近）。
+  // 目の高さ → fogLowY で fogLow に近づき、fogLowY → fogBlendY で上の「高度に比例」へ戻る
+  fogLow: { near: 12, far: 170 }, fogLowY: 20, fogBlendY: 60,
 
   // 順路の線：'fade' = 途中で見せて最後は消す（既定）／'keep' = 最後の画に残す／'hide' = 出さない
   routeMode: 'fade',
@@ -68,6 +77,28 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const logLerp = (a, b, k) => Math.exp(lerp(Math.log(a), Math.log(b), k));
 export const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const rad = (d) => (d * Math.PI) / 180;
+
+/** 点の列 [[x, y], …]（x も y も増える）を単調な3次（Fritsch–Carlson）で結んだ関数。範囲外は端の値。 */
+export function monotoneCubic(pts) {
+  const n = pts.length;
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const d = [];
+  for (let i = 0; i + 1 < n; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+  const m = xs.map((_, i) => (i === 0 ? d[0] : i === n - 1 ? d[n - 2] : (d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2)));
+  for (let i = 0; i + 1 < n; i++) {
+    if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+    const a = m[i] / d[i], b = m[i + 1] / d[i], h = Math.hypot(a, b);
+    if (h > 3) { m[i] = (3 * a * d[i]) / h; m[i + 1] = (3 * b * d[i]) / h; }
+  }
+  return (x) => {
+    if (x <= xs[0]) return ys[0];
+    if (x >= xs[n - 1]) return ys[n - 1];
+    let i = 0;
+    while (i < n - 2 && x > xs[i + 1]) i++;
+    const h = xs[i + 1] - xs[i], t = (x - xs[i]) / h, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m[i + 1];
+  };
+}
 const deg = (r) => (r * 180) / Math.PI;
 
 /** 真上・画面の上 = 2D の上、の yaw（契約の約束）。 */
@@ -103,6 +134,7 @@ export function planReveal({ layout, start, wallHeights = { 1: 6, 2: 2.5 }, rout
     hasRoute: segments.length > 0,
     reducedMotion: !!reducedMotion,
     P,
+    craneK: monotoneCubic(P.craneWarp ?? [[0, 0], [1, 1]]),
     duration: P.duration,
   };
 }
@@ -164,7 +196,7 @@ export function revealState(u, plan, vp) {
   const reduced = plan.reducedMotion;
 
   if (!reduced) {
-    const kR = seg(u, P.rise), kC = seg(u, P.crane), kF = seg(u, P.flatten);
+    const kR = seg(u, P.rise), kC = plan.craneK(seg(u, P.crane)), kF = seg(u, P.flatten);
     if (u >= P.rise[0]) { // R1 浮上：水平を見たまま上がり、後半で少し俯く
       phase = 'rise';
       y = logLerp(P.eyeY, P.riseY, smooth(kR));
@@ -180,10 +212,9 @@ export function revealState(u, plan, vp) {
       yaw = start.yaw + dYaw * e2;
     }
     if (u >= P.beat[0]) { phase = 'beat'; x = f.camX; z = f.camZ; y = H1; yaw = TOP_YAW; pitch = -Math.PI / 2; }
-    if (u >= P.flatten[0]) { // R3 平面化：1/H を補間（壁の倒れは 1/H に比例して減る）。床の縮尺 s は一定
+    if (u >= P.flatten[0]) { // R3 平面化：log(高さ) を補間（壁の倒れは 1/H に比例して減る）。床の縮尺 s は一定
       phase = 'flatten';
-      const k = lerp(1 / H1, 1 / Hend, inOutCubic(kF));
-      y = 1 / k;
+      y = logLerp(H1, Hend, smooth(Math.pow(kF, P.flattenPow)));
       fov = deg(2 * Math.atan(halfV / (f.s * y)));
     }
   } else {
@@ -208,6 +239,15 @@ export function revealState(u, plan, vp) {
     camera = { kind: 'perspective', position: [x, y, z], yaw: wrapPi(yaw), pitch, fov, near, far };
   }
   const yForFog = isFinal ? P.orthoY : y;
+  // 霧：目の高さ → fogLowY で近づけ（遠い壁を淡く）、fogLowY → fogBlendY で高度に比例する値へ戻す
+  const fogHigh = { near: Math.max(P.fogNearMin, P.fogNearPerH * yForFog), far: Math.max(P.fogFarMin, P.fogFarPerH * yForFog) };
+  let fog = fogHigh;
+  if (P.fogLow && !reduced && !isFinal) {
+    const a = smooth(clamp01(Math.log(yForFog / P.eyeY) / Math.log(P.fogLowY / P.eyeY)));
+    const b = smooth(clamp01((yForFog - P.fogLowY) / (P.fogBlendY - P.fogLowY)));
+    const low = { near: lerp(P.fogNearMin, P.fogLow.near, a), far: lerp(P.fogFarMin, P.fogLow.far, a) };
+    fog = { near: lerp(low.near, fogHigh.near, b), far: lerp(low.far, fogHigh.far, b) };
+  }
 
   // 時刻で決まる濃さ（動きを減らす設定では、最終の画に入った時点を平面化の終点とみなして時刻をずらす）
   const uu = reduced ? (u >= P.rise[0] + P.reducedFade ? u - (P.rise[0] + P.reducedFade) + P.flatten[1] : Math.min(u, P.rise[0])) : u;
@@ -220,9 +260,10 @@ export function revealState(u, plan, vp) {
 
   return {
     u, phase, camera,
-    fog: { near: Math.max(P.fogNearMin, P.fogNearPerH * yForFog), far: Math.max(P.fogFarMin, P.fogFarPerH * yForFog) },
+    fog,
     walls: { heightScale: reduced ? 1 : lerp(1, P.wallHeightScaleEnd, smooth(seg(u, P.flatten))) },
     extras: { opacity: 1 - smooth(seg(uu, P.extrasFade)) },
+    text3d: { opacity: P.text3dFade ? 1 - smooth(seg(uu, P.text3dFade)) : 1 },
     route: { draw: routeDraw, opacity: routeOpacity },
     overlay: { progress: clamp01((uu - P.labels.start) / P.labels.span), lineOpacity: smooth(seg(uu, P.lines)) },
     title: { opacity: smooth(seg(uu, P.title)) },
@@ -250,6 +291,7 @@ export function toFrameState(st, t, gridOpacity = 0.12) {
     grid: { opacity: gridOpacity * st.extras.opacity },
     walls: { heightScale: { 1: k, 2: k } },
     people: { opacity: st.extras.opacity },
+    text3d: { opacity: st.text3d?.opacity ?? 1 },
     fade: st.fade,
     reveal: { phase: st.phase, u: st.u, route: { ...st.route }, overlay: { ...st.overlay }, title: { ...st.title }, endCard: { ...st.endCard } },
   };

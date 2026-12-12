@@ -272,6 +272,7 @@ export function buildFilm(model, timeline, opts = {}) {
   return {
     duration, walkEnd, revealDuration, endPose, at: poseAt, times: at, events, cues, phases: phases.map(({ type, t0, t1 }) => ({ type, t0, t1 })),
     segments, polylines, warnings, params: { rail: railCfg, P },
+    rails: plan.flatMap((segs) => segs.map((sg) => sg.rail)), // 区間ごとの buildRail の結果（検証用）
     roomOf: (id) => roomById.get(id),
   };
 }

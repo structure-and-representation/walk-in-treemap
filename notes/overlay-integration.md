@@ -62,7 +62,7 @@ ov.setProgress(p);        // 0〜1
 - SVG は `container` の左上に、`f.viewport` と同じ px の大きさで置かれる（1 SVG 単位 = 1 CSS px）。canvas の CSS サイズと `viewport` を同じにすること。
 - `svg` 全体は `pointer-events: none`。クリックできるのはラベル（出典リンク）だけで、`p` が 0.5 未満のあいだは無効（見えない文字を押せない）。canvas のドラッグなどは邪魔されない。
 - `fill:false` のとき、線の色は 3D の壁の上面と同じ `#f4f1ea`（`config.js` の `WALL_COLOR`）。太さは `max(0.3m × s, 1px)`。縦長（390px 幅）では 0.97px になるので 1px に持ち上げる（reveal.md の Q5 を実装済み。線の中心は境界線のまま）。確認ページの塗りなし表示は、背景が同じ色なので線がほとんど見えない。3D の上に重ねると正しく見える。
-- `setFill(bool)`、`setColors(table)`、`rectOf(id)`（線の SVG 要素。一致判定の A5 用）、`labels()`、`omitted()`、`destroy()` もある。`labels()` と `omitted()` は、どの部屋にラベルが載ったか（載らなかったか）の確認用。
+- `setLineOpacity(o)`（区切り線の濃さ。描き直しても保つ。2026-12-12 追加）、`setFill(bool)`、`setColors(table)`、`rectOf(id)`（線の SVG 要素。一致判定の A5 用）、`labels()`、`omitted()`、`destroy()` もある。`labels()` と `omitted()` は、どの部屋にラベルが載ったか（載らなかったか）の確認用。
 
 ### 色の表
 

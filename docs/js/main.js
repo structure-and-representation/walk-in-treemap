@@ -11,9 +11,14 @@ import { placeCrowd } from './crowd.js';
 import { formatYen } from './format.js';
 import { buildFilm, filmDirector } from './camera/rail.js';
 import { CONFIG_PRESETS } from './camera/railPath.js';
+import { planReveal, revealState, toFrameState, buildRouteRibbon, ribbonDrawCount, ROUTE_MODES } from './camera/reveal.js';
+import { fitTransform, DEFAULT_INSETS } from './camera/fit.js';
+import { createTreemap2D } from './overlay/treemap2d.js';
+import { reducedFilm } from './reduced.js';
+import { createRevealChecks } from './revealChecks.js';
 import { createClock } from './ui/clock.js';
 import { createPlayer } from './ui/player.js';
-import { WALL_HEIGHTS, MAX_PIXEL_RATIO, CAMERA } from './config.js';
+import { WALL_HEIGHTS, MAX_PIXEL_RATIO, CAMERA, GRID_OPACITY } from './config.js';
 
 const params = new URLSearchParams(location.search);
 const view = params.get('view'); // なし／'film'：順路を再生 | 'top' | 'eye'（固定の画）
@@ -26,6 +31,11 @@ const crowd = params.get('crowd') !== '0'; // 0 なら人影を1部屋1人（mod
 const filmMode = !view || view === 'film';
 // 角の扱いの比較用：&rail=asDesigned|longWindow|relaxedYaw（railPath.js の CONFIG_PRESETS）。既定は timeline.json の params
 const railPreset = CONFIG_PRESETS[params.get('rail')] ?? null;
+// 種明かしの順路の線：&route=fade（既定：途中だけ見せ、最後は消す）|keep|hide
+const routeMode = ROUTE_MODES.includes(params.get('route')) ? params.get('route') : undefined;
+// 動きを減らす設定：既定はシステムの設定（prefers-reduced-motion）。&reduced=1|0 で上書き（確認用）
+const motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+const reducedParam = params.has('reduced') ? params.get('reduced') === '1' : null;
 
 const statusEl = document.getElementById('status');
 const setStatus = (text) => { statusEl.textContent = text; statusEl.hidden = !text; };
@@ -57,7 +67,15 @@ async function main() {
   const film = buildFilm(model, timeline ?? await loadTimeline(), railPreset ? { rail: { Lb: railPreset.Lb, Lf: railPreset.Lf, yawWalk: railPreset.yawWalk } } : {});
   for (const w of film.warnings) console.info(`[rail] ${w}`);
   // 人影：大きい部屋ほど多く、歩く経路から離して置く（crowd.js、規則は config.js の PEOPLE）
-  if (crowd) model.people = placeCrowd(model, { paths: film.polylines });
+  // 止まって見回す点の近くにも置かない（見回しの画の正面を人影がふさがないように）
+  const stopPoints = [film.at(0), ...film.events.filter((e) => ['stop', 'halt', 'peek', 'end'].includes(e.type)).map((e) => film.at(e.t))].map((p) => ({ x: p.x, y: p.y }));
+  const viewPoses = [];
+  for (let tt = 0; tt <= film.walkEnd; tt += 0.25) { const p = film.at(tt); if (p.fade < 0.5) viewPoses.push({ x: p.x, y: p.y, yaw: p.yaw }); }
+  if (crowd) model.people = placeCrowd(model, { paths: film.polylines, avoid: stopPoints, views: viewPoses });
+
+  // 金額の表示は budget.json の値を正とする（場面モデルの value は内訳の合計に直してあり、1〜2億円ずれる区分がある）
+  const budgetByPath = new Map();
+  (function walk(n, path) { for (const c of n.children ?? []) { const p = path ? `${path}/${c.name}` : c.name; budgetByPath.set(p, c.value); walk(c, p); } })(data, '');
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: still });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
@@ -66,14 +84,102 @@ async function main() {
 
   const stage = buildStage(model);
   const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
-  const rig = { stage, viewport: viewport(), fadeEl: document.getElementById('fade') };
-  const ctx = { model, get viewport() { return rig.viewport; }, params };
+  // 余白（fitTransform に渡す）：既定の余白＋セーフエリア。3D・重ね表示・判定で同じ値を使う。
+  // 下は、操作部（約66px）の上に字幕1行（約55px）が載っても地図にかからない 128px（DEFAULT_INSETS の 72px では T18 の字幕が地図の下端に重なった）
+  const probe = document.getElementById('safe-probe');
+  const BASE_INSETS = { ...DEFAULT_INSETS, bottom: 128 };
+  const readInsets = () => {
+    const cs = probe ? getComputedStyle(probe) : null;
+    const px = (k) => (cs ? parseFloat(cs[k]) || 0 : 0);
+    return { top: BASE_INSETS.top + px('paddingTop'), right: BASE_INSETS.right + px('paddingRight'), bottom: BASE_INSETS.bottom + px('paddingBottom'), left: BASE_INSETS.left + px('paddingLeft') };
+  };
+  const rig = { stage, viewport: viewport(), insets: readInsets(), fadeEl: document.getElementById('fade'), text3d: null };
+  const ctx = { model, get viewport() { return rig.viewport; }, get revealViewport() { return { ...rig.viewport, insets: rig.insets }; }, params };
+
+  // ---- 種明かし（camera/reveal.js）：レールの終点から、真上の俯瞰 → 2D ツリーマップへ
+  // 歩いた順路の線：レールの区間を暗転で区切った塊（run）ごとに1本の折れ線にする（暗転のところで途切れる）
+  const routeSegments = [];
+  film.polylines.forEach((pl, i) => {
+    const run = film.segments[i]?.run;
+    const pts = pl.map((p) => [p.x, p.y]);
+    if (i > 0 && film.segments[i - 1]?.run === run && routeSegments.length) routeSegments.at(-1).push(...pts.slice(1));
+    else routeSegments.push(pts);
+  });
+  let reduced = reducedParam ?? !!motionQuery?.matches;
+  const makePlan = () => planReveal({
+    layout: model.bounds, start: film.endPose, wallHeights: model.wallHeights,
+    route: { segments: routeSegments }, routeMode, reducedMotion: reduced,
+  });
+  let plan = makePlan();
+  if (Math.abs(plan.duration - film.revealDuration) > 1e-6) console.warn(`[reveal] 種明かしの長さ ${plan.duration}秒 と timeline.json の reveal.phases の合計 ${film.revealDuration}秒 が違う`);
+  const revealHook = { id: 'reveal', at: (u, c) => toFrameState(revealState(u, plan, c.revealViewport), film.walkEnd + u, GRID_OPACITY) };
+
+  // 順路の線（床の上 3cm の帯）
+  const ribbon = buildRouteRibbon(routeSegments, { width: 0.6, y: 0.03 });
+  const routeGeo = new THREE.BufferGeometry();
+  routeGeo.setAttribute('position', new THREE.BufferAttribute(ribbon.positions, 3));
+  const routeMat = new THREE.MeshBasicMaterial({ color: '#d2452b', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+  const routeMesh = new THREE.Mesh(routeGeo, routeMat);
+  routeMesh.name = 'route'; routeMesh.renderOrder = 1; routeMesh.visible = false;
+  stage.root.add(routeMesh);
+
+  // 2D の重ね表示（線とラベル。塗りなし）。色は空間と同じ（palette.js が場面モデルに入れた rooms[].color）
+  const overlayEl = document.getElementById('overlay');
+  const ov = filmMode ? createTreemap2D({
+    container: overlayEl, layout: { ...model, route: { rooms: timeline?.route ?? model.route.rooms } }, budget: data,
+    colors: (_s, _i, room) => room.color, fill: false,
+  }) : null;
+  ov?.setLineOpacity(0);
+  ov?.setProgress(0);
+
+  // 表題と終わりの画面（ツリーマップは覆わない）
+  const panel = document.getElementById('reveal-panel');
+  const panelEnd = panel.querySelector('.end');
+  const againBtn = panel.querySelector('.again');
+  const srcLink = (data.sources ?? [])[0];
+  panel.querySelector('.total').textContent = `総額${formatYen(data.total)}`;
+  panel.querySelector('.source').innerHTML = '';
+  {
+    const p = panel.querySelector('.source');
+    p.append('出典：');
+    if (srcLink) {
+      const a = document.createElement('a');
+      a.href = srcLink.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = '財務省「令和8年度予算の説明」';
+      p.append(a);
+    } else p.append('財務省');
+  }
+  let fitKey = '', fit = null;
+  const currentFit = () => {
+    const vp = ctx.revealViewport, key = `${vp.width}x${vp.height}:${Object.values(vp.insets).join(',')}`;
+    if (key !== fitKey) {
+      fit = fitTransform(model.bounds, vp); fitKey = key;
+      ov?.setTransform(fit);
+      placePanel(fit);
+    }
+    return fit;
+  };
+  function placePanel(f) {
+    const m = f.mapRect;
+    const portrait = !(f.orientation === 'landscape' && m.left >= 220);
+    panel.classList.toggle('is-portrait', portrait);
+    const side = 10 * f.s; // 1兆円 = 100㎡ = 10m 四方
+    panel.querySelector('.scale').innerHTML = `<span class="scale-key" style="width:${side.toFixed(1)}px;height:${side.toFixed(1)}px"></span>1兆円 = 100㎡（10m 四方）`;
+    if (!portrait) Object.assign(panel.style, { left: `${Math.max(16, rig.insets.left + 8)}px`, top: `${m.top}px`, bottom: 'auto', width: `${m.left - Math.max(16, rig.insets.left + 8) - 24}px` });
+    else Object.assign(panel.style, { left: `${m.left}px`, top: 'auto', bottom: `${window.innerHeight - m.top + 12}px`, width: `${m.width}px` });
+  }
+  againBtn.addEventListener('click', () => {
+    againBtn.blur();
+    clock.seek(0);
+    clock.play();
+  });
 
   // 差し込み口：director = { id, duration, at(t, ctx) => 部分的な FrameState }
   const startRoom = model.route.rooms[0];
   const eyeDirector = (q) => fixedDirector((c) => eyeState(c.model, q, c.viewport) ?? eyeState(c.model, startRoom, c.viewport), `eye:${q}`);
-  let reveal = null; // 種明かし（reveal.js）の差し込み口。null のあいだは終点で止まったまま
-  const makeFilmDirector = () => filmDirector(film, reveal);
+  let reveal = revealHook; // 種明かしの差し込み口（setReveal で差し替えられる。null なら終点で止まったまま）
+  // 動きを減らす設定では、歩く区間を静止画の溶暗つなぎにしたフィルム（reduced.js）を使う
+  const makeFilmDirector = () => filmDirector(reduced ? { ...film, at: reducedFilm(film).at } : film, reveal);
   let director;
   let warning = null;
   if (filmMode) director = makeFilmDirector();
@@ -94,18 +200,45 @@ async function main() {
     const r = byId.get(id);
     if (!r) return '';
     const parent = r.parentId ? byId.get(r.parentId) : null;
-    return `いまいる部屋：${r.name}${parent ? `（${parent.name}）` : ''}、${formatYen(r.value)}`;
+    return `いまいる部屋：${r.name}${parent ? `（${parent.name}）` : ''}、${formatYen(budgetByPath.get(r.id) ?? r.value)}`;
   };
 
   let t = filmMode ? 0 : t0, current = null, camera = null;
   const render = () => {
     rig.viewport = viewport();
+    rig.insets = readInsets();
     current = completeState(director.at(t, ctx));
     camera = applyState(current, rig);
+    applyReveal(current.reveal);
     renderer.render(stage.scene, camera);
-    if (player) player.subtitles.setRoom(roomText(current.roomId));
+    if (player) player.subtitles.setRoom(current.reveal ? '' : roomText(current.roomId));
     return current;
   };
+  // 種明かしの項目（FrameState.reveal）を、順路の線・重ね表示・表題と終わりの画面に写す。reveal がなければ隠す
+  function applyReveal(rv) {
+    const r = rv?.route;
+    routeGeo.setDrawRange(0, r ? ribbonDrawCount(ribbon, r.draw) : 0);
+    routeMat.opacity = r?.opacity ?? 0;
+    routeMesh.visible = !!r && r.opacity > 0 && r.draw > 0;
+    if (ov) {
+      const show = !!rv && (rv.overlay.progress > 0 || rv.overlay.lineOpacity > 0);
+      overlayEl.hidden = !show;
+      if (show) { currentFit(); ov.setProgress(rv.overlay.progress); ov.setLineOpacity(rv.overlay.lineOpacity); }
+      else { ov.setProgress(0); ov.setLineOpacity(0); }
+    }
+    const titleO = rv?.title.opacity ?? 0, endO = rv?.endCard.opacity ?? 0;
+    panel.hidden = !(titleO > 0 || endO > 0);
+    if (!panel.hidden) {
+      currentFit();
+      panel.style.opacity = String(titleO > 0 ? 1 : endO);
+      panel.querySelector('h2').style.opacity = panel.querySelector('.scale').style.opacity = String(Math.max(titleO, endO));
+      panelEnd.style.opacity = String(endO);
+      const live = endO >= 0.5;
+      panelEnd.style.pointerEvents = live ? 'auto' : 'none';
+      panelEnd.style.visibility = endO > 0 ? 'visible' : 'hidden';
+      againBtn.tabIndex = live ? 0 : -1;
+    }
+  }
   // 時計の時刻が変わるたびに描く（再生中は毎フレーム、一時停止中はシークのたび）。同じ t → 同じ画
   clock.subscribe((time) => { t = time; render(); }, { immediate: false });
 
@@ -128,6 +261,13 @@ async function main() {
   };
   // 種明かしの差し込み：{ at(u, ctx, endPose) → 部分的な FrameState }。u は種明かしの開始からの秒
   const setReveal = (r) => { reveal = r; if (filmMode) director = makeFilmDirector(); return render(); };
+  // 動きを減らす設定が変わったら、Director を作り直す（同じ t のまま）
+  const setReduced = (on) => { reduced = !!on; plan = makePlan(); if (filmMode && director.id.startsWith('film')) director = makeFilmDirector(); return render(); };
+  if (motionQuery && reducedParam == null) {
+    const onChange = (e) => setReduced(e.matches);
+    if (motionQuery.addEventListener) motionQuery.addEventListener('change', onChange); else motionQuery.addListener(onChange);
+  }
+  const checks2 = ov ? createRevealChecks({ model, renderer, ov, getCamera: () => camera, getFit: currentFit, render }) : null;
   const state = () => ({
     ...current,
     director: director.id,
@@ -137,6 +277,8 @@ async function main() {
     data: checks,
     model: { version: model.version, bounds: model.bounds, rooms: model.rooms.length, floors: model.floors.length, walls: model.walls.length, doors: model.doors.length, alcoves: model.alcoves.length, people: model.people.length, routeRooms: model.route.rooms.length, allDoorsOk: model.checks.allDoorsOk, layoutMs: Math.round(model.checks.layoutMs), warnings: model.warnings, wallHeights: model.wallHeights },
     film: { duration: film.duration, walkEnd: film.walkEnd, revealDuration: film.revealDuration, warnings: film.warnings },
+    reveal: { duration: plan.duration, routeMode: plan.routeMode, reducedMotion: plan.reducedMotion, start: plan.start, fit: fit && { s: fit.s, mapRect: fit.mapRect, insets: fit.insets } },
+    reduced,
     render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles },
   });
   // 順路のすべての部屋（または指定した部屋）で、入口に立つ状態のカメラが壁から離れているかを調べる（描画しない）
@@ -164,7 +306,8 @@ async function main() {
   });
 
   Object.assign(window.__wit, {
-    ready, seek, goto, state, setDirector, setReveal, checkCameras, checkRail, render,
+    ready, seek, goto, state, setDirector, setReveal, setReduced, checkCameras, checkRail, render,
+    revealCheck: () => checks2?.check(), revealPixelCheck: (o) => checks2?.pixelCheck(o), overlay: ov, rig,
     get duration() { return director.duration; },
     model, film, clock, stage, renderer, THREE,
     get player() { return player; },

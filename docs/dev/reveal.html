@@ -180,8 +180,7 @@ async function main() {
     const key = `${vp.width}x${vp.height}`;
     if (key !== lastFitKey) { ov.setTransform(st.fit); placeTitle(st.fit); lastFitKey = key; }
     ov.setProgress(st.overlay.progress);
-    const lines = ov.svg.querySelector('.t2d-lines');
-    if (lines) lines.style.opacity = String(st.overlay.lineOpacity);
+    ov.setLineOpacity(st.overlay.lineOpacity);
     titleEl.style.opacity = String(st.title.opacity);
     endEl.style.opacity = String(st.endCard.opacity);
     endEl.setAttribute('aria-hidden', st.endCard.opacity < 0.5 ? 'true' : 'false');

@@ -52,13 +52,15 @@ export const LIGHTS = { ambient: 1.8, sun: 2.0, sunPosition: [-40, 100, 60] };
 
 // 人影（model.js の1部屋1人の配置と、crowd.js の人数を増やす配置で使う）
 //   人数 = clamp(round(金額 / perOku), min, max)。perOku は億円（10000 = 1兆円につき1人）
-//   minRouteDistance：歩く経路・順路の線から離す距離（m）。wallMargin：壁の面から。doorClear：戸口の中心から
+//   minRouteDistance：歩く経路・順路の線から離す距離（m）。1.2m では見る向きの正面に来た人影が画面を大きくふさいだので 2.2m（2026-12-12）。wallMargin：壁の面から。doorClear：戸口の中心から
 //   minSpacing／maxSpacing：人どうしの間隔の下限と上限の目安（m）。広い部屋は広さ÷人数から決め、置けなければ縮める
-//   fallbackRouteDistance：経路から minRouteDistance 離せない小さい部屋で、それでも置く下限（m）
+//   fallbackRouteDistance：経路から minRouteDistance 離せない小さい部屋で、それでも置く下限（m）。これも取れない部屋には置かない
+//   stopClear：カメラが止まって見回す点（出発点・止まる点・戸口越しの点）から離す距離（m）
+//   viewClear・viewHalfDeg：歩く間のカメラの正面の扇（±viewHalfDeg）で、この距離より近くに置かない（画面を大きくふさがない）
 export const PEOPLE = {
   perOku: 10000, min: 1, max: 40,
-  minRouteDistance: 1.2, wallMargin: 0.6, doorClear: 2.0, gridStep: 0.5,
-  minSpacing: 1.2, maxSpacing: 9, tries: 400, fallbackRouteDistance: 0.9,
+  minRouteDistance: 2.2, wallMargin: 0.6, doorClear: 2.0, gridStep: 0.5,
+  minSpacing: 1.2, maxSpacing: 9, tries: 400, fallbackRouteDistance: 2.0, stopClear: 7, viewClear: 4.5, viewHalfDeg: 45,
 };
 
 // 色（床以外）。床の色は palette.js

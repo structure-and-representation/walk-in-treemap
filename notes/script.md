@@ -23,22 +23,22 @@
 | T01 | 0:01.6 | 0:05.1 | 3.5 | 国の予算の中を、歩きます。 | 13 | 金額なし |
 | T02 | 0:05.5 | 0:09.0 | 3.5 | 中小企業対策費。1,700億円。 | 13.5 | 中小企業対策費 → 1700億円 → 1,700億円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10)） |
 | T03 | 0:09.4 | 0:12.6 | 3.2 | 経済協力費、5,108億円。 | 11.5 | 経済協力費 → 5108億円 → 5,108億円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10)） |
-| T04 | 0:18.2 | 0:21.7 | 3.5 | エネルギー対策費、8,001億円。 | 14.5 | エネルギー対策費 → 8001億円 → 8,001億円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10)） |
-| T05 | 0:32.3 | 0:35.8 | 3.5 | 予備費。1.0兆円。 | 8.5 | 予備費 → 10000億円 → 1.0兆円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10)） |
-| T06 | 0:38.8 | 0:42.8 | 4.0 | 床は、100平方メートル。 | 11.5 | 金額なし。確認：予備費 10000億円（1.0兆円）の床が 100.0㎡。縮尺 1兆円＝100㎡（decisions.md） |
-| T07 | 0:43.1 | 0:47.1 | 4.0 | 隅のくぼみは、恩給関係費。493億円。 | 17.5 | 恩給関係費 → 493億円 → 493億円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10)） |
-| T08 | 1:00.1 | 1:03.7 | 3.6 | 防衛関係費、9.0兆円。 | 10.5 | 防衛関係費 → 89843億円 → 9.0兆円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10)） |
-| T09 | 1:24.1 | 1:27.6 | 3.5 | 地方交付税交付金等、20.9兆円。 | 15 | 地方交付税交付金等 → 208778億円 → 20.9兆円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10)） |
-| T10 | 1:28.0 | 1:31.4 | 3.4 | 奥の壁まで、およそ100メートル。 | 15.5 | 金額なし。確認：止まった位置（73.0, 14.9）から進む向きの壁の内面まで 95.5m（recommended.json の座標） |
-| T11 | 1:32.8 | 1:36.3 | 3.5 | 国債費、31.3兆円。 | 9 | 国債費 → 312758億円 → 31.3兆円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10)） |
-| T12 | 1:36.8 | 1:40.3 | 3.5 | その利子の部屋。13.0兆円。 | 13 | 国債費/利子及割引料 → 130371億円 → 13.0兆円（[出典](https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=14)） |
-| T13 | 1:58.9 | 2:02.5 | 3.6 | 返済の部屋、債務償還費。18.2兆円。 | 17 | 国債費/債務償還費 → 182086億円 → 18.2兆円（[出典](https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=14)） |
-| T14 | 2:19.2 | 2:23.0 | 3.8 | 社会保障関係費、39.1兆円。 | 13 | 社会保障関係費 → 390559億円 → 39.1兆円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10)） |
-| T15 | 2:29.8 | 2:33.3 | 3.5 | 予算のおよそ3分の1です。 | 12 | 金額なし。確認：社会保障関係費 390559億円 ÷ 総額 1223092億円 = 31.9% |
+| T04 | 0:18.0 | 0:21.5 | 3.5 | エネルギー対策費、8,001億円。 | 14.5 | エネルギー対策費 → 8001億円 → 8,001億円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10)） |
+| T05 | 0:31.8 | 0:35.3 | 3.5 | 予備費。1.0兆円。 | 8.5 | 予備費 → 10000億円 → 1.0兆円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10)） |
+| T06 | 0:38.2 | 0:42.2 | 4.0 | 床は、100平方メートル。 | 11.5 | 金額なし。確認：予備費 10000億円（1.0兆円）の床が 100.0㎡。縮尺 1兆円＝100㎡（decisions.md） |
+| T07 | 0:42.5 | 0:46.5 | 4.0 | 隅のくぼみは、恩給関係費。493億円。 | 17.5 | 恩給関係費 → 493億円 → 493億円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10)） |
+| T08 | 0:59.5 | 1:03.1 | 3.6 | 防衛関係費、9.0兆円。 | 10.5 | 防衛関係費 → 89843億円 → 9.0兆円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10)） |
+| T09 | 1:23.5 | 1:27.0 | 3.5 | 地方交付税交付金等、20.9兆円。 | 15 | 地方交付税交付金等 → 208778億円 → 20.9兆円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10)） |
+| T10 | 1:27.4 | 1:30.8 | 3.4 | 奥の壁まで、およそ100メートル。 | 15.5 | 金額なし。確認：止まった位置（73.0, 14.9）から進む向きの壁の内面まで 95.5m（recommended.json の座標） |
+| T11 | 1:32.2 | 1:35.7 | 3.5 | 国債費、31.3兆円。 | 9 | 国債費 → 312758億円 → 31.3兆円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10)） |
+| T12 | 1:36.2 | 1:39.7 | 3.5 | その利子の部屋。13.0兆円。 | 13 | 国債費/利子及割引料 → 130371億円 → 13.0兆円（[出典](https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=14)） |
+| T13 | 1:58.3 | 2:01.9 | 3.6 | 返済の部屋、債務償還費。18.2兆円。 | 17 | 国債費/債務償還費 → 182086億円 → 18.2兆円（[出典](https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=14)） |
+| T14 | 2:18.6 | 2:22.4 | 3.8 | 社会保障関係費、39.1兆円。 | 13 | 社会保障関係費 → 390559億円 → 39.1兆円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10)） |
+| T15 | 2:29.1 | 2:32.6 | 3.5 | 予算のおよそ3分の1です。 | 12 | 金額なし。確認：社会保障関係費 390559億円 ÷ 総額 1223092億円 = 31.9% |
 | T16 | 2:43.2 | 2:46.8 | 3.6 | 手前は医療給付費、12.7兆円。 | 14 | 社会保障関係費/医療給付費 → 126895億円 → 12.7兆円（[出典](https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11)） |
 | T17 | 2:47.2 | 2:50.8 | 3.6 | その奥は年金給付費、13.9兆円。 | 15 | 社会保障関係費/年金給付費 → 139012億円 → 13.9兆円（[出典](https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11)） |
-| T18 | 3:43.7 | 3:48.7 | 5.0 | 歩いてきた部屋は、すべてこの一枚の中にありました。 | 25 | 金額なし |
-| END | 3:50.0 | 3:53.5 | 3.5 | 令和8年度 一般会計歳出（当初予算）122.3兆円　出典：財務省 | 28.5 | 総額 → 1223092億円 → 122.3兆円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf)） |
+| T18 | 3:47.7 | 3:52.7 | 5.0 | 歩いてきた部屋は、すべてこの一枚の中にありました。 | 25 | 金額なし |
+| END | 3:54.0 | 3:57.5 | 3.5 | 令和8年度 一般会計歳出（当初予算）122.3兆円　出典：財務省 | 28.5 | 総額 → 1223092億円 → 122.3兆円（[出典](https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf)） |
 <!-- auto:subs:end -->
 
 （T18 は種明かしの余韻の中。表題（種明かし開始の20.5秒後）が出たあとに重ねる。END は終わりの画面の文言で、字幕ではない）

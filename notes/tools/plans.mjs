@@ -17,10 +17,10 @@
 // 種明かし（notes/reveal.md 6.1節。R4 の余韻は最低6秒、ここでは10秒）
 export const REVEAL = [
   ['R0 間（足音が止まる）', 2.5],
-  ['R1 浮上 1.6→12m', 4.0],
-  ['R2 俯瞰へ（順路の線を描く）', 7.0],
-  ['R2h 一拍（迷路の模型）', 1.0],
-  ['R3 平面化（ラベルが出る）', 3.5],
+  ['R1 浮上 1.6→20m', 3.5],
+  ['R2 俯瞰へ（斜めから模型のように。順路の線を描く）', 9.0],
+  ['R2h 一拍', 0.4],
+  ['R3 平面化（ラベルが出る）', 2.6],
   ['R4 余韻（表題 20.5秒〜）', 10.0],
   ['終わりの画面（出典）', 4.0],
 ];
@@ -49,7 +49,7 @@ export const PLANS = {
       { room: '国債費/利子及割引料', role: 'pass', dipBefore: true, pre: [hold(2)] },
       { room: '国債費/債務償還費', role: 'stop', endAt: { along: 0.35 }, actions: [hold(2), turn(40, 0, { mark: 'kokusai-pan' }), hold(4)] },
       { room: '社会保障関係費/保健衛生対策費', role: 'pass', dipBefore: true, pre: [hold(3)] },
-      { room: '社会保障関係費/少子化対策費', role: 'stop', stopAt: { rel: [0.5, 0.5] }, actions: [hold(1), turn(-70, 0, { mark: 'shakai-look' }), hold(5), mark('shakai-back')] },
+      { room: '社会保障関係費/少子化対策費', role: 'stop', stopAt: { rel: [0.5, 0.1] }, actions: [hold(1), turn(-70, 0, { mark: 'shakai-look' }), hold(5), mark('shakai-back')] },
       { room: '社会保障関係費/介護給付費', role: 'end', endPoint: { rel: [0.45, 0.5] }, faceTarget: 'whole' },
     ],
     reveal: REVEAL,
