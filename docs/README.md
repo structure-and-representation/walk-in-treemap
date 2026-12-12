@@ -5,6 +5,8 @@
 - トップ（`index.html`）：立方体の版（本編）。説明は `../notes/cube-prototype.md`。
 - `flat/`：平屋の版（以前の版。床がツリーマップで、順路を自動で歩く）。説明は `../notes/architecture.md`。
 
+[作品を開く](https://walk-in-treemap.structure-and-representation.com/)
+
 ## ローカルでの起動
 
 ES モジュールと `fetch` を使うので、`file://` ではなく HTTP で配信します。
