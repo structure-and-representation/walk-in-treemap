@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { formatYen } from '../../js/format.js';
 import { hexToOklch, oklchToHex, roomColor, sectionColor } from '../../js/palette.js';
-import { formatDims, eyeHeight } from './layout3d.js';
+import { formatDims } from './layout3d.js';
+import { standEye } from './motion.js';
 import { makeText, placeOnFace, wrapName, widthEm } from './text3d.js';
 
 const UP = [0, 1, 0];
@@ -167,12 +168,15 @@ export function buildRooms3D(L, colors, material) {
     const base = colors[room.id];
     const faceHex = { floor: shade(base, -0.17), ceiling: shade(base, 0.07, -0.01), wallX: shade(base, -0.02), wallZ: shade(base, -0.075) };
     const hatchObjs = new Map();
+    let floorMesh = null;
     for (const f of faces) {
       const hs = room.hatches.filter((h) => faceOfHatch([f], h));
       const holes = hs.map((h) => ({ uv: toLocal(f, [...h.center.slice(0, f.k), f.c[f.k], ...h.center.slice(f.k + 1)]), size: h.hole }));
       const hex = f.kind === 'wall' ? (f.k === 0 ? faceHex.wallX : faceHex.wallZ) : faceHex[f.kind];
       f.hex = hex;
-      group.add(faceMesh(room, f, holes, hex, material));
+      const fm = faceMesh(room, f, holes, hex, material);
+      if (f.kind === 'floor') floorMesh = fm;
+      group.add(fm);
       hs.forEach((h, i) => {
         const uv = holes[i].uv;
         const to = L.byId.get(h.to);
@@ -191,6 +195,13 @@ export function buildRooms3D(L, colors, material) {
           obj.frames.push(white, fr, dark);
         }
         for (const fr of obj.frames) { obj.group.add(fr); obj.baseColors.push(fr.material.color.clone()); }
+        obj.origColors = obj.baseColors.map((c) => c.clone());
+        // 通ったハッチの印：穴のすぐ内側の朱色の帯（外から見た「たどった道筋」と同じ色）。はじめは隠す
+        const bw = clamp(h.border * 0.5, 0.06, 0.16);
+        obj.passRing = ringMesh(f, uv, h.hole + bw * 2, h.hole, '#ff5a36', 0.004, { layer: 3 });
+        obj.passRing.visible = false;
+        obj.group.add(obj.passRing);
+        obj.state = { visitedDest: false, passed: false };
         obj.group.add(tunnelMesh(f, uv, h.hole, L.cfg.wall / 2 + 0.002, shade(hex, -0.25), shade(destHex, -0.3)));
         // 選ぶための面（見えない。縁の外まで）
         const pick = new THREE.Mesh(new THREE.PlaneGeometry(h.outer + 0.1, h.outer + 0.1), new THREE.MeshBasicMaterial({ visible: false }));
@@ -204,7 +215,7 @@ export function buildRooms3D(L, colors, material) {
         hatchObjs.set(h.id, obj);
       });
     }
-    out.set(room.id, { room, group, faces, hatchObjs, faceHex, dressed: false });
+    out.set(room.id, { room, group, faces, hatchObjs, faceHex, floorMesh, dressed: false });
   }
   return out;
 }
@@ -252,9 +263,11 @@ function hatchLabelLines(h, to, maxEm) {
 export function hatchFontSize(value) {
   return clamp(0.13 + 0.075 * Math.log10(Math.max(1, value) / 500), 0.12, 0.42);
 }
+const FLOOR_CEIL = new Set(['1-', '1+']); // facesOf の key：床 '1-'、天井 '1+'
 
 /**
  * 部屋の文字を作る（部屋の名前・金額・区分・寸法を各面に、ハッチの行き先、高さの目盛り、まとめた費目の一覧）。
+ * forward：床・天井の文字の向き（見ている水平の向き。x か z の軸にそろえる）。
  */
 export function dressRoom(R, L, forward = [0, 0, -1]) {
   const fw = snapForward(forward);
@@ -262,18 +275,56 @@ export function dressRoom(R, L, forward = [0, 0, -1]) {
   if (R.dressed) undressRoom(R);
   R.dressed = true;
   R.forward = fw;
-  const texts = (R.texts = []);
-  const track = (g) => { g.userData.isText = true; texts.push(g); return g; };
+  R.texts = [];
+  buildTexts(R, L, fw, null, R.texts);
+  return true;
+}
+
+/**
+ * 床・天井の文字だけを、見ている向き forward に合わせて作り直す（壁の文字はそのまま）。
+ * 新しい文字の準備ができてから古い文字と入れ替える（一瞬消えることがない）。向きが同じなら null。
+ * @returns Promise（入れ替えが終わったら解決）| null
+ */
+export function reorientRoom(R, L, forward) {
+  const fw = snapForward(forward);
+  if (!R.dressed) { dressRoom(R, L, fw); return Promise.resolve(true); }
+  if (R.forward.join() === fw.join()) return null;
+  R.forward = fw;
+  const old = R.texts.filter((g) => FLOOR_CEIL.has(g.userData.faceKey));
+  const fresh = [];
+  buildTexts(R, L, fw, FLOOR_CEIL, fresh);
+  for (const g of fresh) g.visible = false;
+  R.texts = R.texts.filter((g) => !old.includes(g)).concat(fresh);
+  const proms = [];
+  for (const g of fresh) g.traverse((o) => { if (o.userData?.synced) proms.push(o.userData.synced); });
+  return Promise.all(proms).then(() => {
+    for (const g of old) disposeText(g);
+    for (const g of fresh) if (R.texts.includes(g)) g.visible = true;
+    return true;
+  });
+}
+
+function disposeText(g) {
+  g.traverse((o) => { if (o.isMesh && o.dispose) o.dispose(); });
+  g.removeFromParent();
+}
+
+/** 文字を作る。keys（面の key の集合）があれば、その面の文字だけ（床・天井の向きの作り直し）。 */
+function buildTexts(R, L, fw, keys, out) {
   const { room, faces, hatchObjs } = R;
+  const want = (f) => !keys || keys.has(f.key);
+  const track = (g, f) => { g.userData.isText = true; g.userData.faceKey = f.key; out.push(g); return g; };
   const reserved = new Map(faces.map((f) => [f.key, []]));
   const faceBox = (f) => ({ u0: -f.uLen / 2, u1: f.uLen / 2, v0: -f.vLen / 2, v1: f.vLen / 2 });
+  // 部屋の水平の狭さ（狭い部屋では、文字がすぐ目の前に来るので小さく）
+  const narrow = Math.min(room.inner.max[0] - room.inner.min[0], room.inner.max[2] - room.inner.min[2]);
 
   // 1. ハッチの縁と文字
   for (const obj of hatchObjs.values()) {
     const { h, face: f, uv, to } = obj;
+    if (!want(f)) continue;
     const o = h.outer + (h.sameSection ? 0 : 0.14);
     reserved.get(f.key).push(rectAt(uv[0], uv[1], o + 0.1, o + 0.1));
-    // 共有面（行き先の部屋との接する範囲）を面の座標に
     const a = [0, 0, 0], b = [0, 0, 0];
     a[h.axisIndex] = b[h.axisIndex] = f.c[f.k];
     a[h.other[0]] = h.faceLo[0]; a[h.other[1]] = h.faceLo[1];
@@ -281,7 +332,8 @@ export function dressRoom(R, L, forward = [0, 0, -1]) {
     const la = toLocal(f, a), lb = toLocal(f, b);
     const shared = { u0: Math.min(la[0], lb[0]), u1: Math.max(la[0], lb[0]), v0: Math.min(la[1], lb[1]), v1: Math.max(la[1], lb[1]) };
     const fr = textFrame(f, fw);
-    let fs = hatchFontSize(to.value) * clamp(Math.min(...room.size) / 5, 0.55, 1); // 狭い部屋では目の前に来るので小さく
+    // 狭い部屋では目の前に来るので小さく。床・天井のハッチの文字は、立った目から近い（床まで1.6m）ので小さめに
+    let fs = hatchFontSize(to.value) * clamp(narrow / 6, 0.45, 1) * (f.kind === 'wall' ? 1 : 0.62);
     let placed = null;
     for (let tries = 0; tries < 6 && !placed; tries++, fs *= 0.85) {
       const maxEm = Math.max(5, Math.min(12, ((shared.u1 - shared.u0) * 0.95) / fs));
@@ -298,7 +350,6 @@ export function dressRoom(R, L, forward = [0, 0, -1]) {
         if (within(rect, shared, 0.02) && within(rect, faceBox(f), 0.05) && !reserved.get(f.key).some((r) => rectHit(r, rect))) { placed = { c, rect, lines }; break; }
       }
       if (!placed && tries === 5) {
-        // 収まらない：上（文字の向き）に置く。共有面からはみ出してもよい
         const dv = along([0, 1]);
         const c = [uv[0] + dv[0] * (o / 2 + gap + ht / 2), uv[1] + dv[1] * (o / 2 + gap + ht / 2)];
         placed = { c, rect: blockRect(c, w, ht, fr), lines, forced: true };
@@ -306,31 +357,31 @@ export function dressRoom(R, L, forward = [0, 0, -1]) {
     }
     fs /= 0.85;
     reserved.get(f.key).push(placed.rect);
-    const t = makeText({ text: placed.lines.join('\n'), size: fs, color: h.sameSection ? 0x1b2430 : 0x14181f, outline: 0xffffff, outlineWidth: '9%', outlineOpacity: 0.9 });
+    const t = makeText({ text: placed.lines.join('\n'), size: fs, color: 0x1b2430, outline: 0xffffff, outlineWidth: '9%', outlineOpacity: 0.9 });
     const g = placeOnFace(t, toWorld(f, placed.c, 0.02), fr.right, fr.up, f.n);
     g.name = `label ${h.id}`;
     obj.label = t;
     obj.labelGroup = g;
     obj.labelForced = !!placed.forced;
-    obj.group.add(track(g));
+    obj.group.add(track(g, f));
+    styleLabel(obj, false);
   }
 
   // 2. 高さの目盛り（壁の左端に、10m ごと。低い部屋は 5m・1m ごと）
   const H = room.inner.max[1] - room.inner.min[1];
   const step = H >= 25 ? 10 : H >= 6 ? 5 : 1;
-  for (const f of faces.filter((x) => x.kind === 'wall')) {
+  for (const f of faces.filter((x) => x.kind === 'wall' && want(x))) {
     for (let y = step; y < H - 0.2; y += step) {
-      const fs = clamp(0.1 + y * 0.012, 0.12, 0.45);
+      const fs = clamp(0.1 + y * 0.012, 0.12, 0.45) * clamp(narrow / 4, 0.7, 1);
       const c = [-f.uLen / 2 + 0.12 + fs * 1.5, -f.vLen / 2 + y + fs * 0.7];
       const rect = rectAt(c[0], c[1], fs * 3, fs * 1.2);
       if (reserved.get(f.key).some((r) => rectHit(r, rect))) continue;
       const t = makeText({ text: `${y}m`, size: fs, color: 0x1b2430, outline: null, opacity: 0.75 });
-      R.group.add(track(placeOnFace(t, toWorld(f, c, 0.02), f.u, f.v, f.n)));
+      R.group.add(track(placeOnFace(t, toWorld(f, c, 0.02), f.u, f.v, f.n), f));
       reserved.get(f.key).push(rect);
     }
   }
 
-  // 面の空いた場所に、文字の箱（大きさ F の関数）を置く。F を大きいほうから縮めながら、候補の位置を順に試す
   function fit(f, fr, sizeOf, Fmax, Fmin, candsOf, pad = 0.1) {
     for (let F = Fmax; F >= Fmin; F *= 0.88) {
       const [w, h] = sizeOf(F);
@@ -345,74 +396,79 @@ export function dressRoom(R, L, forward = [0, 0, -1]) {
   const gridCands = (f, w, h, fr, prefV = 0) => {
     const eu = Math.abs(fr.ru[0]) * w + Math.abs(fr.uu[0]) * h, ev = Math.abs(fr.ru[1]) * w + Math.abs(fr.uu[1]) * h;
     const su = Math.max(0, (f.uLen - eu) / 2 - 0.15), sv = Math.max(0, (f.vLen - ev) / 2 - 0.15);
-    const out = [];
+    const out2 = [];
     const n = 8;
-    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) out.push([su * (j / n * 2 - 1), sv * (i / n * 2 - 1)]);
-    return out.sort((p, q) => Math.abs(p[1] - prefV) + Math.abs(p[0]) * 0.5 - (Math.abs(q[1] - prefV) + Math.abs(q[0]) * 0.5));
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) out2.push([su * (j / n * 2 - 1), sv * (i / n * 2 - 1)]);
+    return out2.sort((p, q) => Math.abs(p[1] - prefV) + Math.abs(p[0]) * 0.5 - (Math.abs(q[1] - prefV) + Math.abs(q[0]) * 0.5));
   };
-  const eyeY = eyeHeight(room);
-  const vEyeOf = () => eyeY - (room.inner.min[1] + room.inner.max[1]) / 2;
+  const eyeY = standEye(room);
+  const vEye = eyeY - (room.inner.min[1] + room.inner.max[1]) / 2;
 
-  // 3. まとめた費目の一覧（ハッチの少ない、広い壁）
+  // 3. まとめた費目の一覧（ハッチの少ない、広い壁）。床・天井だけを作り直すときは触らない
   const walls = faces.filter((f) => f.kind === 'wall');
-  let listFace = null;
-  if (room.items && room.items.length) {
-    const items = room.items;
-    const cols = items.length > 12 ? 2 : 1;
-    const per = Math.ceil(items.length / cols);
-    const colLines = Array.from({ length: cols }, (_, ci) => items.slice(ci * per, ci * per + per).map((it) => `${it.name}　${formatYen(it.value)}`));
-    const head = room.absorbed ? 'この部屋に含まれる費目（小さな費目は部屋にならないため、まとめています）' : `この部屋に含まれる${items.length}費目（小さな費目をまとめた部屋）`;
-    const colEm = Math.max(...colLines.flat().map(widthEm));
-    const wEm = Math.max(cols * colEm + (cols - 1) * 2, widthEm(head) * 1.05);
-    const hEm = (per * 1.25 + 1.8);
-    const fr = { right: null, up: null, ru: [1, 0], uu: [0, 1] };
-    const free = (f) => f.uLen * f.vLen - reserved.get(f.key).reduce((a, r) => a + (r.u1 - r.u0) * (r.v1 - r.v0), 0);
-    let best = null;
-    for (const f of [...walls].sort((a, b) => free(b) - free(a))) {
-      const viewD = Math.max(1.2, (room.inner.max[f.k] - room.inner.min[f.k]) * 0.7);
-      const got = fit(f, fr, (F) => [wEm * F, hEm * F], clamp(viewD * 0.05, 0.1, 0.3), 0.06, (F, w, h) => gridCands(f, w, h, fr, vEyeOf() + 0.3));
-      if (got && (!best || got.F > best.got.F * 1.15)) best = { f, got };
-    }
-    if (best) {
-      const { f, got } = best;
-      listFace = f;
-      R.listFace = { key: f.key, n: f.n };
-      const F = got.F;
-      const top = got.c[1] + got.h / 2;
-      const left = got.c[0] - got.w / 2;
-      const ht = makeText({ text: head, size: F * 1.05, color: 0x1b2430, outline: 0xffffff, anchorX: 'left', anchorY: 'top', align: 'left', outlineOpacity: 0.7 });
-      R.group.add(track(placeOnFace(ht, toWorld(f, [left, top], 0.02), f.u, f.v, f.n)));
-      colLines.forEach((lines, ci) => {
-        const x0 = left + ci * (colEm + 2) * F;
-        const t = makeText({ text: lines.join('\n'), size: F, color: 0x1b2430, outline: 0xffffff, outlineOpacity: 0.6, align: 'left', anchorX: 'left', anchorY: 'top', lineHeight: 1.25 });
-        R.group.add(track(placeOnFace(t, toWorld(f, [x0, top - F * 1.8], 0.02), f.u, f.v, f.n)));
-      });
-      reserved.get(f.key).push(got.rect);
+  if (!keys) {
+    R.listFace = null;
+    if (room.items && room.items.length) {
+      const items = room.items;
+      const cols = items.length > 12 ? 2 : 1;
+      const per = Math.ceil(items.length / cols);
+      const colLines = Array.from({ length: cols }, (_, ci) => items.slice(ci * per, ci * per + per).map((it) => `${it.name}　${formatYen(it.value)}`));
+      const head = room.absorbed ? 'この部屋に含まれる費目（小さな費目は部屋にならないため、まとめています）' : `この部屋に含まれる${items.length}費目（小さな費目をまとめた部屋）`;
+      const colEm = Math.max(...colLines.flat().map(widthEm));
+      const wEm = Math.max(cols * colEm + (cols - 1) * 2, widthEm(head) * 1.05);
+      const hEm = (per * 1.25 + 1.8);
+      const fr = { right: null, up: null, ru: [1, 0], uu: [0, 1] };
+      const free = (f) => f.uLen * f.vLen - reserved.get(f.key).reduce((a, r) => a + (r.u1 - r.u0) * (r.v1 - r.v0), 0);
+      let best = null;
+      for (const f of [...walls].sort((a, b) => free(b) - free(a))) {
+        const viewD = Math.max(1.2, (room.inner.max[f.k] - room.inner.min[f.k]) * 0.7);
+        const got = fit(f, fr, (F) => [wEm * F, hEm * F], clamp(viewD * 0.05, 0.08, 0.3), 0.05, (F, w, h) => gridCands(f, w, h, fr, vEye + 0.3));
+        if (got && (!best || got.F > best.got.F * 1.15)) best = { f, got };
+      }
+      if (best) {
+        const { f, got } = best;
+        R.listFace = { key: f.key, n: f.n };
+        const F = got.F;
+        const top = got.c[1] + got.h / 2;
+        const left = got.c[0] - got.w / 2;
+        const ht = makeText({ text: head, size: F * 1.05, color: 0x1b2430, outline: 0xffffff, anchorX: 'left', anchorY: 'top', align: 'left', outlineOpacity: 0.7 });
+        R.group.add(track(placeOnFace(ht, toWorld(f, [left, top], 0.02), f.u, f.v, f.n), f));
+        colLines.forEach((lines, ci) => {
+          const x0 = left + ci * (colEm + 2) * F;
+          const t = makeText({ text: lines.join('\n'), size: F, color: 0x1b2430, outline: 0xffffff, outlineOpacity: 0.6, align: 'left', anchorX: 'left', anchorY: 'top', lineHeight: 1.25 });
+          R.group.add(track(placeOnFace(t, toWorld(f, [x0, top - F * 1.8], 0.02), f.u, f.v, f.n), f));
+        });
+        reserved.get(f.key).push(got.rect);
+      }
     }
   }
 
   // 4. 部屋の名前（各面。どの方向を向いても読めるように）
   const info = `${room.sectionName}${room.selfSection ? '' : 'の費目'}　${formatDims(room)}`;
   for (const f of faces) {
-    if (f === listFace) continue;
+    if (!want(f) || (R.listFace && R.listFace.key === f.key)) continue;
     const fr = textFrame(f, fw);
-    // 大きさ：面の大きさと、その面を見る距離で決める（立つ位置から全体が視野に入るよう、高さ ≤ 見る距離の約35%）
+    // 大きさ：面の大きさと、その面を見る距離で決める。狭い部屋（見る距離 6m 未満）では、距離に対する割合も小さくする
+    // （2m 角の部屋で壁の名前が視野をふさがないように）
     const viewD = f.kind === 'wall' ? Math.max(1.2, (room.inner.max[f.k] - room.inner.min[f.k]) * 0.7)
-      : Math.max(1.2, f.kind === 'floor' ? eyeY - room.inner.min[1] : room.inner.max[1] - eyeY);
-    const maxF = clamp(Math.min(f.uLen * 0.16, f.vLen * 0.16, viewD * 0.16), 0.2, 2.6);
+      : Math.max(f.kind === 'floor' ? 2.5 : 1.2, f.kind === 'floor' ? eyeY - room.inner.min[1] : room.inner.max[1] - eyeY); // 床は歩きながら数m 先を見るので 2.5m として
+    const k = f.kind === 'wall' ? clamp(0.06 + viewD * 0.017, 0.09, 0.13) : 0.16;
+    const maxF = clamp(Math.min(f.uLen * 0.16, f.vLen * 0.16, viewD * k), 0.1, 2.6);
     let lines = null;
     const sizeOf = (F) => {
       lines = wrapName(room.name, Math.max(4, (f.uLen * 0.85) / F), 3);
       const w = Math.max(Math.max(...lines.map(widthEm)) * F, widthEm(formatYen(room.value)) * F * 0.62, widthEm(info) * F * 0.24);
       return [w, lines.length * F * 1.12 + F * 0.62 * 1.2 + F * 0.24 * 1.6];
     };
+    // 壁では下端を目の高さより少し上に（狭い部屋ではさらに上へ寄せ、正面の視野をあける）
+    const lift = clamp((5 - viewD) * 0.15, 0, 0.5);
     const cands = (F, w, h) => {
       if (f.kind !== 'wall') return gridCands(f, w, h, fr, 0);
       const sv = Math.max(0, (f.vLen - h) / 2 - 0.2);
-      const want = clamp(vEyeOf() + h / 2 + 0.15, -sv, sv); // 下端が目の高さより少し上
-      return gridCands(f, w, h, fr, want);
+      const wantV = clamp(vEye + h / 2 + 0.15 + lift, -sv, sv);
+      return gridCands(f, w, h, fr, wantV);
     };
-    const got = fit(f, fr, sizeOf, maxF, 0.16, cands, F0pad(maxF));
+    const got = fit(f, fr, sizeOf, maxF, Math.min(0.16, maxF * 0.6), cands, F0pad(maxF));
     if (!got) continue;
     sizeOf(got.F);
     const F = got.F, amtF = F * 0.62, infoF = F * 0.24, top = got.h / 2;
@@ -424,41 +480,48 @@ export function dressRoom(R, L, forward = [0, 0, -1]) {
     const ti = makeText({ text: info, size: infoF, color: 0x2a303c, outline: null, anchorY: 'top' });
     ti.position.y = top - lines.length * F * 1.12 - amtF * 1.2 - infoF * 0.3;
     g.add(tn, ta, ti);
-    R.group.add(track(placeOnFace(g, toWorld(f, got.c, 0.03), fr.right, fr.up, f.n)));
+    g.name = `name ${f.key}`;
+    R.group.add(track(placeOnFace(g, toWorld(f, got.c, 0.03), fr.right, fr.up, f.n), f));
     reserved.get(f.key).push(got.rect);
   }
-  return true;
 }
 
 const F0pad = (F) => Math.min(0.3, F * 0.15);
 
 /** 部屋の文字を捨てる（向きを変えて作り直すとき） */
 export function undressRoom(R) {
-  for (const g of R.texts ?? []) {
-    g.traverse((o) => { if (o.isMesh && o.dispose) o.dispose(); });
-    g.removeFromParent();
-  }
+  for (const g of R.texts ?? []) disposeText(g);
   for (const obj of R.hatchObjs.values()) { obj.label = null; obj.labelGroup = null; }
   R.texts = [];
   R.dressed = false;
 }
 
-// ---------------------------------------------------------------- 人影（身長1.7m）
-export function makePerson() {
-  const g = new THREE.Group();
-  const mat = new THREE.MeshBasicMaterial({ color: 0x2b303b });
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.9, 4, 12), mat);
-  body.position.y = 0.2 + 0.45 + 0.08; // 足元から（0.08 は脚の分のすき間を埋める）
-  body.scale.set(1, 1.05, 0.7);
-  const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.12, 0.55, 12), mat);
-  legs.position.y = 0.275;
-  legs.scale.set(1, 1, 0.7);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), mat);
-  head.position.y = 1.58;
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false }));
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.01;
-  g.add(shadow, legs, body, head);
-  g.name = 'person';
-  return g;
+// ---------------------------------------------------------------- ハッチの状態（訪れた部屋へのハッチ、通ったハッチ）
+const GRAY = new THREE.Color(0xc9ccd2);
+/**
+ * まだ訪れていない部屋へのハッチ：もとの色（あざやか）。
+ * 訪れた部屋へのハッチ：縁の色を灰色に寄せ、行き先の文字も灰色に。
+ * 通ったハッチ（この部屋とその部屋の間を行き来した）：さらに穴の内側に朱色の帯（外から見た道筋と同じ色）。
+ */
+export function setHatchState(obj, { visitedDest = false, passed = false } = {}) {
+  obj.state = { visitedDest, passed };
+  obj.baseColors = obj.origColors.map((c) => {
+    const o = c.clone();
+    if (visitedDest) { const l = o.r * 0.3 + o.g * 0.59 + o.b * 0.11; o.lerp(new THREE.Color(l, l, l), 0.75).lerp(GRAY, 0.5); }
+    return o;
+  });
+  obj.frames.forEach((fr, i) => fr.material.color.copy(obj.baseColors[i]));
+  obj.passRing.visible = passed;
+  styleLabel(obj, false);
+}
+/** ハッチの文字の色（選んでいるとき on） */
+export function styleLabel(obj, on) {
+  const t = obj.label;
+  if (!t) return;
+  const v = obj.state?.visitedDest;
+  t.color = on ? 0x000000 : v ? 0x5f6672 : (obj.h.sameSection ? 0x1b2430 : 0x14181f);
+  t.outlineColor = on ? 0xffe27a : 0xffffff;
+  t.outlineOpacity = on ? 1 : v ? 0.6 : 0.9;
+  t.fontSize = t.userData.fs0 ?? (t.userData.fs0 = t.fontSize);
+  if (on) t.fontSize = t.userData.fs0 * 1.15;
 }

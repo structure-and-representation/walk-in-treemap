@@ -2,15 +2,15 @@
   {
     "name": "01-start",
     "file": "cube-01-start.png",
-    "caption": "予備費の部屋の正面（最初の画。案内つき）",
+    "caption": "予備費の部屋の正面（床に立った目の高さ1.6m。案内・位置の図つき）",
     "room": "予備費",
     "mode": "inside",
-    "yaw": -90,
+    "yaw": -0.0,
     "pitch": 0,
     "pos": [
-      -22.03,
-      2.64,
-      19.71
+      -0.07,
+      21.74,
+      11.07
     ]
   },
   {
@@ -19,237 +19,384 @@
     "caption": "予備費の部屋で見上げる（天井のハッチの向こうに上の部屋）",
     "room": "予備費",
     "mode": "inside",
-    "yaw": -90,
+    "yaw": -0.0,
     "pitch": 62,
     "pos": [
-      -22.03,
-      2.64,
-      19.71
+      -0.07,
+      21.74,
+      11.07
     ]
   },
   {
-    "name": "03-down",
-    "file": "cube-03-down.png",
-    "caption": "予備費の部屋で見下ろす（床の文字と人影）",
+    "name": "18-floor-front",
+    "file": "cube-18-floor-front.png",
+    "caption": "床の文字を見下ろす（最初の向き）。文字の向き [0, 0, -1]",
     "room": "予備費",
     "mode": "inside",
-    "yaw": -90,
-    "pitch": -58.0,
+    "yaw": -0.0,
+    "pitch": -68,
     "pos": [
-      -22.03,
-      2.64,
-      19.71
+      0.83,
+      21.74,
+      8.89
+    ]
+  },
+  {
+    "name": "19-floor-back",
+    "file": "cube-19-floor-back.png",
+    "caption": "振り返って床を見下ろす（文字が読める向きに切り替わる）。文字の向き [0, 0, 1]",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": 180,
+    "pitch": -68,
+    "pos": [
+      0.83,
+      21.74,
+      8.89
+    ]
+  },
+  {
+    "name": "20-ceiling-front",
+    "file": "cube-20-ceiling-front.png",
+    "caption": "天井の文字を見上げる（最初の向き）。文字の向き [0, 0, -1]",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": -0.0,
+    "pitch": 75,
+    "pos": [
+      0.83,
+      21.74,
+      8.89
+    ]
+  },
+  {
+    "name": "20b-ceiling-back",
+    "file": "cube-20b-ceiling-back.png",
+    "caption": "振り返って天井を見上げる（天井の文字も読める向きに）。文字の向き [0, 0, 1]",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": 180,
+    "pitch": 75,
+    "pos": [
+      0.83,
+      21.74,
+      8.89
     ]
   },
   {
     "name": "04-hover",
     "file": "cube-04-hover.png",
-    "caption": "ハッチにカーソルを重ねる（縁が強調され、行き先が読める）",
+    "caption": "ハッチにカーソルを重ねる（縁が強調され、行き先と「まだ訪れていない部屋」が読める）",
     "room": "予備費",
     "mode": "inside",
-    "yaw": -90,
+    "yaw": -0.0,
     "pitch": 0,
     "pos": [
-      -22.03,
-      2.64,
-      19.71
-    ]
-  },
-  {
-    "name": "05-through-wall",
-    "file": "cube-05-through-wall.png",
-    "caption": "ハッチをくぐる途中（壁の中心面の0.9m手前、u=0.50／1.7秒）",
-    "room": "予備費",
-    "mode": "inside",
-    "yaw": -90,
-    "pitch": 0,
-    "pos": [
-      -16.05,
-      1.04,
-      17.03
+      -0.07,
+      21.74,
+      11.07
     ]
   },
   {
     "name": "06-approach",
     "file": "cube-06-approach.png",
-    "caption": "ハッチへ向かう（2m 手前、u=0.47）",
+    "caption": "ハッチへ向かう（2m 手前、u=0.37／7.2秒）",
     "room": "予備費",
     "mode": "inside",
-    "yaw": -89.9,
-    "pitch": -0.1,
+    "yaw": -5.7,
+    "pitch": -1.0,
     "pos": [
-      -17.18,
-      1.04,
-      17.03
+      3.76,
+      21.04,
+      5.68
     ]
   },
   {
-    "name": "06b-after",
-    "file": "cube-06b-after.png",
-    "caption": "くぐり抜けた直後（u=0.66）",
+    "name": "05-through-wall",
+    "file": "cube-05-through-wall.png",
+    "caption": "ハッチ（1.2m角）をくぐる途中（u=0.39）",
     "room": "予備費",
     "mode": "inside",
-    "yaw": -90.0,
-    "pitch": 41.1,
+    "yaw": -1.4,
+    "pitch": -0.3,
     "pos": [
-      -13.97,
-      1.04,
-      17.03
+      3.76,
+      21.04,
+      4.53
     ]
   },
   {
     "name": "07-going-up",
     "file": "cube-07-going-up.png",
-    "caption": "天井のハッチへ上がっていく途中",
+    "caption": "天井のハッチへ浮かび上がっていく途中",
     "room": "予備費",
     "mode": "inside",
-    "yaw": -90,
-    "pitch": 89.9,
+    "yaw": 0.0,
+    "pitch": 67.3,
     "pos": [
-      -20.01,
-      8.16,
-      19.71
+      -0.07,
+      24.88,
+      9.58
     ]
   },
   {
     "name": "08-up-arrive",
     "file": "cube-08-up-arrive.png",
-    "caption": "上の部屋（防衛本省、高さ35m）へ抜けたところ",
+    "caption": "上の部屋へ抜けたところ（このあと床へ降り立つ）",
     "room": "予備費",
     "mode": "inside",
-    "yaw": -90,
-    "pitch": 86.4,
+    "yaw": -20.7,
+    "pitch": 58.2,
     "pos": [
-      -20.0,
-      11.39,
-      19.71
+      -0.07,
+      31.17,
+      8.89
+    ]
+  },
+  {
+    "name": "07b-rise-wall",
+    "file": "cube-07b-rise-wall.png",
+    "caption": "高い位置の壁のハッチ（床から29.4m）へ浮かび上がる途中（医療給付費）",
+    "room": "社会保障関係費/医療給付費",
+    "mode": "inside",
+    "yaw": -82.3,
+    "pitch": 83.2,
+    "pos": [
+      -16.63,
+      29.16,
+      -15.73
+    ]
+  },
+  {
+    "name": "08b-land-a",
+    "file": "cube-08b-land-a.png",
+    "caption": "上から入って床へ降り立つ途中（債務償還費、高さ28m、u=0.59／7.6秒）",
+    "room": "国債費/利子及割引料ほか",
+    "mode": "inside",
+    "yaw": 90.0,
+    "pitch": -40.0,
+    "pos": [
+      12.71,
+      11.82,
+      -10.55
+    ]
+  },
+  {
+    "name": "08b-land-b",
+    "file": "cube-08b-land-b.png",
+    "caption": "上から入って床へ降り立つ途中（債務償還費、高さ28m、u=0.83／7.6秒）",
+    "room": "国債費/利子及割引料ほか",
+    "mode": "inside",
+    "yaw": 90.0,
+    "pitch": -26.5,
+    "pos": [
+      12.28,
+      2.51,
+      -10.55
+    ]
+  },
+  {
+    "name": "08c-landed",
+    "file": "cube-08c-landed.png",
+    "caption": "降り立ったところ（債務償還費）",
+    "room": "国債費/債務償還費",
+    "mode": "inside",
+    "yaw": 90.0,
+    "pitch": -0.5,
+    "pos": [
+      12.28,
+      1.8,
+      -10.55
     ]
   },
   {
     "name": "09-largest",
     "file": "cube-09-largest.png",
-    "caption": "いちばん大きい部屋（年金給付費 13.9兆円）",
-    "room": "社会保障関係費/年金給付費",
+    "caption": "いちばん大きい部屋（地方交付税交付金）に床から立つ",
+    "room": "地方交付税交付金等/地方交付税交付金",
     "mode": "inside",
-    "yaw": -180,
-    "pitch": -8.2,
+    "yaw": -0.0,
+    "pitch": 0,
     "pos": [
-      11.13,
-      7.28,
-      -19.78
+      -0.97,
+      1.8,
+      18.82
+    ]
+  },
+  {
+    "name": "09b-walking",
+    "file": "cube-09b-walking.png",
+    "caption": "床をクリックして、遠い隅へ歩いていく途中（28.0m、8.1秒）",
+    "room": "地方交付税交付金等/地方交付税交付金",
+    "mode": "inside",
+    "yaw": 58.1,
+    "pitch": 0,
+    "pos": [
+      -12.57,
+      1.8,
+      11.6
+    ]
+  },
+  {
+    "name": "09c-walked",
+    "file": "cube-09c-walked.png",
+    "caption": "遠い隅まで歩いたところ（位置の図の点も動く）",
+    "room": "地方交付税交付金等/地方交付税交付金",
+    "mode": "inside",
+    "yaw": 58.1,
+    "pitch": 0,
+    "pos": [
+      -24.17,
+      1.8,
+      4.37
     ]
   },
   {
     "name": "10-largest-back",
     "file": "cube-10-largest-back.png",
-    "caption": "年金給付費の部屋を振り返る（遠い壁の目盛り10m）",
-    "room": "社会保障関係費/年金給付費",
+    "caption": "隅から振り返る（部屋の広さ、遠い壁の目盛り10m）",
+    "room": "地方交付税交付金等/地方交付税交付金",
     "mode": "inside",
-    "yaw": -30.0,
-    "pitch": 12,
+    "yaw": 238.1,
+    "pitch": 4,
     "pos": [
-      11.13,
-      7.28,
-      -19.78
+      -24.17,
+      1.8,
+      4.37
     ]
   },
   {
     "name": "11-small",
     "file": "cube-11-small.png",
-    "caption": "小さい部屋（雇用労災対策費 456億円、幅2.9m×奥行2.1m×高さ7.3m）",
-    "room": "社会保障関係費/雇用労災対策費",
+    "caption": "いちばん狭い部屋（地方特例交付金、幅1.9×奥行21.1×高さ19.9m）",
+    "room": "地方交付税交付金等/地方特例交付金",
+    "mode": "inside",
+    "yaw": -0.0,
+    "pitch": 0,
+    "pos": [
+      23.85,
+      1.8,
+      18.82
+    ]
+  },
+  {
+    "name": "11b-small-side",
+    "file": "cube-11b-small-side.png",
+    "caption": "狭い部屋で横を向く",
+    "room": "地方交付税交付金等/地方特例交付金",
     "mode": "inside",
     "yaw": 90,
     "pitch": 0,
     "pos": [
-      23.91,
-      23.37,
-      23.75
+      23.85,
+      1.8,
+      18.82
     ]
   },
   {
     "name": "12-small-onkyu",
     "file": "cube-12-small-onkyu.png",
-    "caption": "小さい部屋（恩給関係費 493億円。内訳4費目の一覧）",
+    "caption": "小さい部屋（恩給関係費）",
     "room": "恩給関係費",
     "mode": "inside",
     "yaw": 90,
     "pitch": 0,
     "pos": [
-      23.21,
-      48.1,
-      23.34
+      23.26,
+      48.54,
+      23.2
     ]
   },
   {
     "name": "13-merged-list",
     "file": "cube-13-merged-list.png",
-    "caption": "まとめた部屋（食料安定供給関係費のその他27費目）の一覧",
+    "caption": "まとめた部屋の一覧",
     "room": "食料安定供給関係費/その他（27費目）",
     "mode": "inside",
-    "yaw": -90,
+    "yaw": 0,
     "pitch": 0,
     "pos": [
-      20.85,
-      39.8,
-      21.84
+      12.96,
+      21.74,
+      12.78
     ]
   },
   {
-    "name": "14-after-walk",
-    "file": "cube-14-after-walk.png",
-    "caption": "10回移動したあと（国土交通省）",
-    "room": "その他の事項経費/国土交通省",
+    "name": "14-marks",
+    "file": "cube-14-marks.png",
+    "caption": "ハッチの印：生活扶助等社会福祉費＝通ったハッチ（朱色の帯・灰色の縁）、債務償還費＝訪れた部屋へ（灰色の縁と文字）",
+    "room": "予備費",
     "mode": "inside",
     "yaw": -0.0,
     "pitch": 0,
     "pos": [
-      -8.5,
-      37.99,
-      -18.19
+      -0.07,
+      21.74,
+      11.07
+    ]
+  },
+  {
+    "name": "14b-marks-tip",
+    "file": "cube-14b-marks-tip.png",
+    "caption": "通ったハッチにカーソルを重ねる（札に「訪れた部屋・このハッチを通った」）",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": -0.0,
+    "pitch": 0,
+    "pos": [
+      -0.07,
+      21.74,
+      11.07
     ]
   },
   {
     "name": "15-outside",
     "file": "cube-15-outside.png",
     "caption": "外へ出る：全体像（訪れた部屋は濃く、道筋は線）",
-    "room": "その他の事項経費/国土交通省",
+    "room": "公共事業関係費/社会資本総合整備事業費",
     "mode": "outside",
-    "yaw": -0.0,
-    "pitch": 0,
+    "yaw": 2.7,
+    "pitch": -1.0,
     "pos": [
-      -8.5,
-      37.99,
-      -18.19
+      -16.75,
+      38.4,
+      11.67
     ]
   },
   {
     "name": "16-outside-rotated",
     "file": "cube-16-outside-rotated.png",
-    "caption": "全体像を回したところ（角の立方体が予備費）",
-    "room": "その他の事項経費/国土交通省",
+    "caption": "全体像を回したところ",
+    "room": "公共事業関係費/社会資本総合整備事業費",
     "mode": "outside",
-    "yaw": -0.0,
-    "pitch": 0,
+    "yaw": 2.7,
+    "pitch": -1.0,
     "pos": [
-      -8.5,
-      37.99,
-      -18.19
+      -16.75,
+      38.4,
+      11.67
     ]
   },
   {
     "name": "17-back-inside",
     "file": "cube-17-back-inside.png",
     "caption": "中へ戻る（もとの部屋・向き）",
-    "room": "その他の事項経費/国土交通省",
+    "room": "公共事業関係費/社会資本総合整備事業費",
     "mode": "inside",
-    "yaw": -0.0,
-    "pitch": 0,
+    "yaw": 2.7,
+    "pitch": -1.0,
     "pos": [
-      -8.5,
-      37.99,
-      -18.19
+      -16.75,
+      38.4,
+      11.67
     ]
+  },
+  {
+    "name": "21-minimap",
+    "file": "cube-21-minimap.png",
+    "caption": "位置の図（2倍）：予備費で向きを0°・90°・200°に変えたもの、いちばん大きい部屋",
+    "room": null,
+    "mode": "inside"
   },
   {
     "name": "m1-start",
@@ -257,54 +404,96 @@
     "caption": "スマホ縦：予備費の部屋（最初の画）",
     "room": "予備費",
     "mode": "inside",
-    "yaw": -90,
+    "yaw": -0.0,
     "pitch": 0,
     "pos": [
-      -22.03,
-      2.64,
-      19.71
+      -0.07,
+      21.74,
+      11.07
     ]
   },
   {
     "name": "m2-select",
     "file": "cube-m2-select.png",
-    "caption": "スマホ縦：ハッチを選んだところ（Tab と同じ）",
+    "caption": "スマホ縦：ハッチを選んだところ",
     "room": "予備費",
     "mode": "inside",
-    "yaw": -68.1,
-    "pitch": -12.6,
+    "yaw": -28.2,
+    "pitch": -4.9,
     "pos": [
-      -22.03,
-      2.64,
-      19.71
+      -0.07,
+      21.74,
+      11.07
     ]
   },
   {
     "name": "m3-largest",
     "file": "cube-m3-largest.png",
-    "caption": "スマホ縦：年金給付費の部屋",
-    "room": "社会保障関係費/年金給付費",
+    "caption": "スマホ縦：いちばん大きい部屋",
+    "room": "地方交付税交付金等/地方交付税交付金",
     "mode": "inside",
-    "yaw": -180,
-    "pitch": -8.2,
+    "yaw": -0.0,
+    "pitch": 0,
     "pos": [
-      11.13,
-      7.28,
-      -19.78
+      -0.97,
+      1.8,
+      18.82
     ]
   },
   {
-    "name": "m4-outside",
-    "file": "cube-m4-outside.png",
-    "caption": "スマホ縦：外から見た全体像",
-    "room": "社会保障関係費/年金給付費",
-    "mode": "outside",
-    "yaw": -180,
-    "pitch": -8.2,
+    "name": "m4-walking",
+    "file": "cube-m4-walking.png",
+    "caption": "スマホ縦：床をタップして歩く途中",
+    "room": "地方交付税交付金等/地方交付税交付金",
+    "mode": "inside",
+    "yaw": 58.1,
+    "pitch": 0,
     "pos": [
-      11.13,
-      7.28,
-      -19.78
+      -12.57,
+      1.8,
+      11.6
+    ]
+  },
+  {
+    "name": "m5-land",
+    "file": "cube-m5-land.png",
+    "caption": "スマホ縦：上から入って床へ降り立つ途中",
+    "room": "国債費/利子及割引料ほか",
+    "mode": "inside",
+    "yaw": 90.0,
+    "pitch": -40.0,
+    "pos": [
+      12.33,
+      5.34,
+      -10.55
+    ]
+  },
+  {
+    "name": "m6-small",
+    "file": "cube-m6-small.png",
+    "caption": "スマホ縦：いちばん狭い部屋",
+    "room": "地方交付税交付金等/地方特例交付金",
+    "mode": "inside",
+    "yaw": -0.0,
+    "pitch": 0,
+    "pos": [
+      23.85,
+      1.8,
+      18.82
+    ]
+  },
+  {
+    "name": "m7-outside",
+    "file": "cube-m7-outside.png",
+    "caption": "スマホ縦：外から見た全体像",
+    "room": "地方交付税交付金等/地方特例交付金",
+    "mode": "outside",
+    "yaw": -0.0,
+    "pitch": 0,
+    "pos": [
+      23.85,
+      1.8,
+      18.82
     ]
   }
 ]

@@ -80,6 +80,7 @@ export function makeText(o) {
   }
   const p = new Promise((res) => t.sync(res)).then(() => pending.delete(p));
   pending.add(p);
+  t.userData.synced = p;
   return t;
 }
 
