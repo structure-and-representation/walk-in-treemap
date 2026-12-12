@@ -16,6 +16,7 @@ import { formatDims } from './layout3d.js';
 import { standEye } from './motion.js';
 import { makeText, placeOnFace, wrapName, widthEm } from './text3d.js';
 
+const RIM = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('rim')) || 'thick';
 const UP = [0, 1, 0];
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const add = (a, b) => a.map((v, i) => v + b[i]);
@@ -457,12 +458,16 @@ export function createRoom3D(L, colors, material, room) {
       const destSec = sectionColor(to.sectionName);
       const obj = { h, face: f, uv, to, group: new THREE.Group(), frames: [], baseColors: [], lightK: 1, dark: false };
       obj.group.name = `hatch ${h.id}`;
-      if (h.sameSection) {
+      // 縁取りの太さ（URL の ?rim=thick|thin|none。既定は thick。作者に選んでもらうための切り替え）
+      const rimOuter = RIM === 'thin' ? h.hole + 0.1 : h.outer;
+      if (RIM === 'none') {
+        // 縁取りなし：開口と漏れる光だけ
+      } else if (h.sameSection) {
         // 同じ区分の中へ：この部屋と同系の、行き先の部屋の色の縁（少し暗い）
-        obj.frames.push(ringMesh(f, uv, h.outer, h.hole, shade(destHex, -0.1), 0.004));
+        obj.frames.push(ringMesh(f, uv, rimOuter, h.hole, shade(destHex, -0.1), 0.004));
       } else {
         // 別の区分へ：行き先の区分の色の縁（あざやか）と、穴の内側の濃い内縁。白い枠はつけない
-        const fr = ringMesh(f, uv, h.outer, h.hole, shade(destSec, 0.0, 0.03), 0.004, { layer: 1 });
+        const fr = ringMesh(f, uv, rimOuter, h.hole, shade(destSec, 0.0, 0.03), 0.004, { layer: 1 });
         const dark = ringMesh(f, uv, h.hole + Math.min(0.1, h.border * 0.5), h.hole, SPACE.hatchInner, 0.004, { layer: 2 });
         obj.frames.push(fr, dark);
       }
