@@ -1,0 +1,14 @@
+{
+  "name": "walk-in-treemap-font-tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "3D空間の文字用フォント（Noto Sans JP Bold のサブセット）を作り直す道具。使い方は notes/labels-integration.md",
+  "scripts": {
+    "font:fetch": "sh fetch-font.sh",
+    "font:chars": "node collect-chars.mjs --out chars.txt",
+    "font:subset": "python3 make-subset.py src-fonts/NotoSansJP-Bold.otf chars.txt ../../docs/fonts/WalkSansJP-Bold.subset.woff && python3 make-metrics.py ../../docs/fonts/WalkSansJP-Bold.subset.woff ../../docs/js/text/metrics.js",
+    "font:check": "python3 check-coverage.py ../../docs/fonts/WalkSansJP-Bold.subset.woff chars.txt && node check-labels.mjs",
+    "build": "npm run font:fetch && npm run font:chars && npm run font:subset && npm run font:check"
+  }
+}
