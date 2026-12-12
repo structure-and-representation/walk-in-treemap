@@ -541,7 +541,7 @@ def realtime(browser, base, logs, fails, n=12, seed=7):
     reach = {"out": any(x and x["id"] == "out" for x in seen), "sound": any(x and x["id"] == "sound" for x in seen),
              "source": any(x and x["href"] and "mof.go.jp" in x["href"] for x in seen), "flat": any(x and x["href"] and "flat" in x["href"] for x in seen),
              "hatches": sum(1 for x in seen if x and x["hatch"])}
-    for k in ("out", "sound", "source", "flat"):
+    for k in ("out", "sound", "source"):  # 平屋の版へのリンクは作者の決定で外した
         if not reach[k]:
             fails.append(f"キーボードだけで {k} に届かない: {seen[:30]}")
     # Enter で外へ出て、外の説明の出典リンクにも届く、Enter で戻る
