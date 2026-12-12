@@ -1,0 +1,310 @@
+[
+  {
+    "name": "01-start",
+    "file": "cube-01-start.png",
+    "caption": "予備費の部屋の正面（最初の画。案内つき）",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": -90,
+    "pitch": 0,
+    "pos": [
+      -22.03,
+      2.64,
+      19.71
+    ]
+  },
+  {
+    "name": "02-up",
+    "file": "cube-02-up.png",
+    "caption": "予備費の部屋で見上げる（天井のハッチの向こうに上の部屋）",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": -90,
+    "pitch": 62,
+    "pos": [
+      -22.03,
+      2.64,
+      19.71
+    ]
+  },
+  {
+    "name": "03-down",
+    "file": "cube-03-down.png",
+    "caption": "予備費の部屋で見下ろす（床の文字と人影）",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": -90,
+    "pitch": -58.0,
+    "pos": [
+      -22.03,
+      2.64,
+      19.71
+    ]
+  },
+  {
+    "name": "04-hover",
+    "file": "cube-04-hover.png",
+    "caption": "ハッチにカーソルを重ねる（縁が強調され、行き先が読める）",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": -90,
+    "pitch": 0,
+    "pos": [
+      -22.03,
+      2.64,
+      19.71
+    ]
+  },
+  {
+    "name": "05-through-wall",
+    "file": "cube-05-through-wall.png",
+    "caption": "ハッチをくぐる途中（壁の中心面の0.9m手前、u=0.50／1.7秒）",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": -90,
+    "pitch": 0,
+    "pos": [
+      -16.05,
+      1.04,
+      17.03
+    ]
+  },
+  {
+    "name": "06-approach",
+    "file": "cube-06-approach.png",
+    "caption": "ハッチへ向かう（2m 手前、u=0.47）",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": -89.9,
+    "pitch": -0.1,
+    "pos": [
+      -17.18,
+      1.04,
+      17.03
+    ]
+  },
+  {
+    "name": "06b-after",
+    "file": "cube-06b-after.png",
+    "caption": "くぐり抜けた直後（u=0.66）",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": -90.0,
+    "pitch": 41.1,
+    "pos": [
+      -13.97,
+      1.04,
+      17.03
+    ]
+  },
+  {
+    "name": "07-going-up",
+    "file": "cube-07-going-up.png",
+    "caption": "天井のハッチへ上がっていく途中",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": -90,
+    "pitch": 89.9,
+    "pos": [
+      -20.01,
+      8.16,
+      19.71
+    ]
+  },
+  {
+    "name": "08-up-arrive",
+    "file": "cube-08-up-arrive.png",
+    "caption": "上の部屋（防衛本省、高さ35m）へ抜けたところ",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": -90,
+    "pitch": 86.4,
+    "pos": [
+      -20.0,
+      11.39,
+      19.71
+    ]
+  },
+  {
+    "name": "09-largest",
+    "file": "cube-09-largest.png",
+    "caption": "いちばん大きい部屋（年金給付費 13.9兆円）",
+    "room": "社会保障関係費/年金給付費",
+    "mode": "inside",
+    "yaw": -180,
+    "pitch": -8.2,
+    "pos": [
+      11.13,
+      7.28,
+      -19.78
+    ]
+  },
+  {
+    "name": "10-largest-back",
+    "file": "cube-10-largest-back.png",
+    "caption": "年金給付費の部屋を振り返る（遠い壁の目盛り10m）",
+    "room": "社会保障関係費/年金給付費",
+    "mode": "inside",
+    "yaw": -30.0,
+    "pitch": 12,
+    "pos": [
+      11.13,
+      7.28,
+      -19.78
+    ]
+  },
+  {
+    "name": "11-small",
+    "file": "cube-11-small.png",
+    "caption": "小さい部屋（雇用労災対策費 456億円、幅2.9m×奥行2.1m×高さ7.3m）",
+    "room": "社会保障関係費/雇用労災対策費",
+    "mode": "inside",
+    "yaw": 90,
+    "pitch": 0,
+    "pos": [
+      23.91,
+      23.37,
+      23.75
+    ]
+  },
+  {
+    "name": "12-small-onkyu",
+    "file": "cube-12-small-onkyu.png",
+    "caption": "小さい部屋（恩給関係費 493億円。内訳4費目の一覧）",
+    "room": "恩給関係費",
+    "mode": "inside",
+    "yaw": 90,
+    "pitch": 0,
+    "pos": [
+      23.21,
+      48.1,
+      23.34
+    ]
+  },
+  {
+    "name": "13-merged-list",
+    "file": "cube-13-merged-list.png",
+    "caption": "まとめた部屋（食料安定供給関係費のその他27費目）の一覧",
+    "room": "食料安定供給関係費/その他（27費目）",
+    "mode": "inside",
+    "yaw": -90,
+    "pitch": 0,
+    "pos": [
+      20.85,
+      39.8,
+      21.84
+    ]
+  },
+  {
+    "name": "14-after-walk",
+    "file": "cube-14-after-walk.png",
+    "caption": "10回移動したあと（国土交通省）",
+    "room": "その他の事項経費/国土交通省",
+    "mode": "inside",
+    "yaw": -0.0,
+    "pitch": 0,
+    "pos": [
+      -8.5,
+      37.99,
+      -18.19
+    ]
+  },
+  {
+    "name": "15-outside",
+    "file": "cube-15-outside.png",
+    "caption": "外へ出る：全体像（訪れた部屋は濃く、道筋は線）",
+    "room": "その他の事項経費/国土交通省",
+    "mode": "outside",
+    "yaw": -0.0,
+    "pitch": 0,
+    "pos": [
+      -8.5,
+      37.99,
+      -18.19
+    ]
+  },
+  {
+    "name": "16-outside-rotated",
+    "file": "cube-16-outside-rotated.png",
+    "caption": "全体像を回したところ（角の立方体が予備費）",
+    "room": "その他の事項経費/国土交通省",
+    "mode": "outside",
+    "yaw": -0.0,
+    "pitch": 0,
+    "pos": [
+      -8.5,
+      37.99,
+      -18.19
+    ]
+  },
+  {
+    "name": "17-back-inside",
+    "file": "cube-17-back-inside.png",
+    "caption": "中へ戻る（もとの部屋・向き）",
+    "room": "その他の事項経費/国土交通省",
+    "mode": "inside",
+    "yaw": -0.0,
+    "pitch": 0,
+    "pos": [
+      -8.5,
+      37.99,
+      -18.19
+    ]
+  },
+  {
+    "name": "m1-start",
+    "file": "cube-m1-start.png",
+    "caption": "スマホ縦：予備費の部屋（最初の画）",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": -90,
+    "pitch": 0,
+    "pos": [
+      -22.03,
+      2.64,
+      19.71
+    ]
+  },
+  {
+    "name": "m2-select",
+    "file": "cube-m2-select.png",
+    "caption": "スマホ縦：ハッチを選んだところ（Tab と同じ）",
+    "room": "予備費",
+    "mode": "inside",
+    "yaw": -68.1,
+    "pitch": -12.6,
+    "pos": [
+      -22.03,
+      2.64,
+      19.71
+    ]
+  },
+  {
+    "name": "m3-largest",
+    "file": "cube-m3-largest.png",
+    "caption": "スマホ縦：年金給付費の部屋",
+    "room": "社会保障関係費/年金給付費",
+    "mode": "inside",
+    "yaw": -180,
+    "pitch": -8.2,
+    "pos": [
+      11.13,
+      7.28,
+      -19.78
+    ]
+  },
+  {
+    "name": "m4-outside",
+    "file": "cube-m4-outside.png",
+    "caption": "スマホ縦：外から見た全体像",
+    "room": "社会保障関係費/年金給付費",
+    "mode": "outside",
+    "yaw": -180,
+    "pitch": -8.2,
+    "pos": [
+      11.13,
+      7.28,
+      -19.78
+    ]
+  }
+]

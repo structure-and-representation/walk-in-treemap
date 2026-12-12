@@ -1,0 +1,192 @@
+{
+  "layout": {
+    "ok": true,
+    "edge": 49.639,
+    "rooms": 57,
+    "hatchPairs": 198,
+    "sumVolume": 122309.19999999998,
+    "maxRelVolumeError": 1.7190479783744807e-15,
+    "overlaps": 0,
+    "hatchOverlaps": 0,
+    "isolated": [],
+    "minEdge": 2.14,
+    "maxAspect": 6.04,
+    "hatchesPerRoom": {
+      "min": 3,
+      "max": 21
+    },
+    "yobihi": [
+      9.63,
+      10.16,
+      10.22
+    ],
+    "warnings": [
+      "薄すぎる部屋をまとめた: 中小企業対策費/厚生労働省所管（最短辺 0.35m）→ その他（2費目）",
+      "薄すぎる部屋をまとめた: 防衛関係費/地方防衛局（最短辺 1.00m）→ 防衛装備庁ほか",
+      "薄すぎる部屋をまとめた: 国債費/国債事務取扱費（最短辺 0.09m）→ 利子及割引料ほか",
+      "薄すぎる部屋をまとめた: 地方交付税交付金等/地方特例交付金（最短辺 1.43m）→ 地方交付税交付金ほか"
+    ],
+    "fails": []
+  },
+  "inPage": {
+    "rooms": 57,
+    "volume": 122309.20000000001,
+    "expected": 122309.20000000001,
+    "relErr": 0,
+    "maxRelProportional": 1.604444779816182e-15,
+    "oneWay": 0,
+    "reachable": 57,
+    "hatchPairs": 198,
+    "edge": 49.63862106452474,
+    "warnings": [
+      "薄すぎる部屋をまとめた: 中小企業対策費/厚生労働省所管（最短辺 0.35m）→ その他（2費目）",
+      "薄すぎる部屋をまとめた: 防衛関係費/地方防衛局（最短辺 1.00m）→ 防衛装備庁ほか",
+      "薄すぎる部屋をまとめた: 国債費/国債事務取扱費（最短辺 0.09m）→ 利子及割引料ほか",
+      "薄すぎる部屋をまとめた: 地方交付税交付金等/地方特例交付金（最短辺 1.43m）→ 地方交付税交付金ほか"
+    ]
+  },
+  "start": {
+    "room": "予備費",
+    "inside": true,
+    "toast": "この部屋が1兆円。一辺およそ10メートル（1,000㎥）です。ハッチを選んで、隣の部屋へ。",
+    "hud": "区分：予備費\n予備費\n1.0兆円\n幅9.6m × 奥行10m × 高さ10m・1,000㎥\n訪れた部屋 1 / 57"
+  },
+  "tour": {
+    "moves": 112,
+    "badPath": 0,
+    "notInside": 0,
+    "minClearance": 0.8686552040013673,
+    "visited": 57,
+    "seconds": 8.1,
+    "allVisited": true,
+    "minDuration": 1.24,
+    "maxDuration": 2.8
+  },
+  "realtime": {
+    "clicks": [
+      {
+        "hatch": "56>33",
+        "to": "エネルギー対策特別会計電源開発促進勘定へ繰入",
+        "kind": "wall",
+        "seconds": 1.8,
+        "inside": true,
+        "clearance": 1.74
+      },
+      {
+        "hatch": "33>27",
+        "to": "外務省所管",
+        "kind": "wall",
+        "seconds": 1.7,
+        "inside": true,
+        "clearance": 1.5
+      },
+      {
+        "hatch": "27>28",
+        "to": "財務省所管",
+        "kind": "wall",
+        "seconds": 1.46,
+        "inside": true,
+        "clearance": 1.11
+      },
+      {
+        "hatch": "28>33",
+        "to": "エネルギー対策特別会計電源開発促進勘定へ繰入",
+        "kind": "wall",
+        "seconds": 1.48,
+        "inside": true,
+        "clearance": 1.74
+      },
+      {
+        "hatch": "33>56",
+        "to": "予備費",
+        "kind": "wall",
+        "seconds": 1.7,
+        "inside": true,
+        "clearance": 2.44
+      },
+      {
+        "hatch": "56>13",
+        "to": "利子及割引料ほか",
+        "kind": "wall",
+        "seconds": 2.28,
+        "inside": true,
+        "clearance": 4.82
+      },
+      {
+        "hatch": "13>12",
+        "to": "債務償還費",
+        "kind": "wall",
+        "seconds": 2.76,
+        "inside": true,
+        "clearance": 6.76
+      },
+      {
+        "hatch": "12>0",
+        "to": "年金給付費",
+        "kind": "wall",
+        "seconds": 2.82,
+        "inside": true,
+        "clearance": 7.08
+      },
+      {
+        "hatch": "0>1",
+        "to": "医療給付費",
+        "kind": "wall",
+        "seconds": 2.58,
+        "inside": true,
+        "clearance": 3.52
+      },
+      {
+        "hatch": "1>16",
+        "to": "防衛本省",
+        "kind": "wall",
+        "seconds": 2.89,
+        "inside": true,
+        "clearance": 4.91
+      },
+      {
+        "hatch": "16>56",
+        "to": "予備費",
+        "kind": "down",
+        "seconds": 2.53,
+        "inside": true,
+        "clearance": 2.44
+      },
+      {
+        "hatch": "56>13",
+        "to": "利子及割引料ほか",
+        "kind": "wall",
+        "seconds": 2.13,
+        "inside": true,
+        "clearance": 4.82
+      }
+    ],
+    "keyboard": [
+      {
+        "selected": "13>12",
+        "room": "国債費/債務償還費",
+        "inside": true
+      },
+      {
+        "selected": "12>0",
+        "room": "社会保障関係費/年金給付費",
+        "inside": true
+      },
+      {
+        "selected": "0>1",
+        "room": "社会保障関係費/医療給付費",
+        "inside": true
+      }
+    ],
+    "arrowYawDelta": 12.0,
+    "dragYawDelta": 5.2,
+    "dragPitchDelta": -17.2,
+    "outsideRoundTrip": true
+  },
+  "console": {
+    "errors": [],
+    "warnings": []
+  },
+  "fails": [],
+  "ok": true
+}
