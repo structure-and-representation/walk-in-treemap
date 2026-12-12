@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>音の確認（walk-in-treemap）</title>
+<style>
+  :root {
+    --ui: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", Meiryo, system-ui, sans-serif;
+    --bg: #f6f6f3; --ink: #1a1d24; --sub: #5a606c; --line: #b9bcc3; --card: #ffffff; --accent: #c8432b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #16191f; --ink: #eceef2; --sub: #a3a9b5; --line: #4a505c; --card: #1f232b; --accent: #ff7a5c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.6 var(--ui); }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 19px; margin: 0 0 4px; }
+  p.lead { color: var(--sub); margin: 0 0 16px; font-size: 13px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 0 0 14px; }
+  h2 { font-size: 14px; margin: 0 0 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+  label.lbl { min-width: 6.5em; color: var(--sub); font-size: 13px; }
+  button { font: 600 14px var(--ui); color: var(--ink); background: transparent; border: 1px solid var(--ink); border-radius: 8px;
+    padding: 9px 14px; min-height: 44px; cursor: pointer; }
+  button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  #soundBtn { font-size: 15px; display: inline-flex; gap: 8px; align-items: center; }
+  select { font: 14px var(--ui); padding: 8px; min-height: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  output { font-variant-numeric: tabular-nums; min-width: 9em; }
+  /* 1点を選ぶスライダー：トラックは同じ色の細い線、つまみは直径20pxの丸 */
+  .seek { -webkit-appearance: none; appearance: none; background: transparent; height: 28px; margin: 0; cursor: ew-resize; flex: 1 1 260px; min-width: 200px; }
+  .seek::-webkit-slider-runnable-track { height: 2px; background: var(--line); border-radius: 1px; }
+  .seek::-moz-range-track { height: 2px; background: var(--line); border-radius: 1px; }
+  .seek::-moz-range-progress { background: transparent; }
+  .seek::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -9px; border: 3px solid var(--card); border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
+  .seek::-moz-range-thumb { width: 14px; height: 14px; border: 3px solid var(--card); border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
+  .seek:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+  pre#status { margin: 0; white-space: pre-wrap; font: 12.5px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ink); }
+  .note { font-size: 12px; color: var(--sub); margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>音の確認</h1>
+  <p class="lead">walk-in-treemap の音（<code>docs/cube/js/sound.js</code>）だけを試すページ。音は既定でオフです。まず「音を出す」を押してください。</p>
+
+  <section>
+    <div class="row">
+      <button id="soundBtn" type="button" data-sound-toggle aria-pressed="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span class="sound-label">音を出す</span></button>
+    </div>
+    <div class="row">
+      <label class="lbl" for="vol">音量</label>
+      <input id="vol" class="seek" type="range" min="0" max="1" step="0.01" aria-label="音量">
+      <output id="volOut"></output>
+    </div>
+  </section>
+
+  <section>
+    <h2>部屋</h2>
+    <div class="row">
+      <label class="lbl" for="volume">体積</label>
+      <input id="volume" class="seek" type="range" min="0" max="1000" step="1" aria-label="部屋の体積">
+      <output id="volumeOut"></output>
+    </div>
+    <div class="row">
+      <label class="lbl" for="section">区分</label>
+      <select id="section"></select>
+    </div>
+    <div class="row">
+      <span class="lbl">例</span>
+      <button type="button" data-preset="pension">年金給付費（27×29×18m）</button>
+      <button type="button" data-preset="reserve">予備費（約10m 角）</button>
+      <button type="button" data-preset="small">雇用労災対策費（456億円）</button>
+    </div>
+    <p class="note">スライダーと区分は、変えると数秒かけて次の部屋の響きへ移ります（本編でハッチを抜けたときと同じ）。</p>
+  </section>
+
+  <section>
+    <h2>動きの音</h2>
+    <div class="row">
+      <button type="button" id="step1">1歩（0.7m）</button>
+      <button type="button" id="walk5">5m 歩く</button>
+      <button type="button" id="walk15">15m 歩く</button>
+    </div>
+    <div class="row">
+      <button type="button" id="hatch">ハッチをくぐる（同じ区分）</button>
+      <button type="button" id="hatchX">ハッチをくぐる（別の区分へ）</button>
+    </div>
+    <div class="row">
+      <button type="button" id="up">上へ浮かび上がる</button>
+      <button type="button" id="down">下へ降りる</button>
+      <button type="button" id="landBtn">降り立つ</button>
+    </div>
+    <div class="row">
+      <button type="button" id="outBtn">外へ出る</button>
+      <button type="button" id="inBtn">中へ戻る</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>いま鳴っている音の構成</h2>
+    <pre id="status" aria-live="polite"></pre>
+  </section>
+</main>
+
+<script type="module">
+  import * as sound from '../js/sound.js';
+  const $ = (id) => document.getElementById(id);
+  const V_MIN = 20, V_MAX = 16000;
+  const toV = (s) => V_MIN * Math.pow(V_MAX / V_MIN, s / 1000);
+  const toS = (v) => Math.round(1000 * Math.log(v / V_MIN) / Math.log(V_MAX / V_MIN));
+  const fmtYen = (oku) => oku >= 10000 ? `${(oku / 10000).toFixed(1)}兆円` : `${Math.round(oku).toLocaleString()}億円`;
+
+  for (const s of sound.SECTIONS) { const o = document.createElement('option'); o.value = s.name; o.textContent = s.name; $('section').append(o); }
+
+  let room = { volume: 1000, section: '予備費', value: 10000, size: null };
+  const PRESETS = {
+    pension: { volume: 27 * 29 * 18, section: '社会保障関係費', value: 139012, size: [27, 29, 18] },
+    reserve: { volume: 9.6 * 10.2 * 10.2, section: '予備費', value: 10000, size: [9.6, 10.2, 10.2] },
+    small:   { volume: 45.6, section: '社会保障関係費', value: 456, size: [3.2, 4.0, 3.56] },
+  };
+  function apply(immediate) {
+    sound.enterRoom(room, { immediate });
+    $('volume').value = toS(room.volume); $('section').value = room.section;
+    $('volumeOut').textContent = `${Math.round(room.volume).toLocaleString()} ㎥（${fmtYen(room.volume / 0.1)}）`;
+    show();
+  }
+  let tm = 0;
+  $('volume').addEventListener('input', () => {
+    room = { volume: toV(+$('volume').value), section: $('section').value, value: toV(+$('volume').value) / 0.1, size: null };
+    $('volumeOut').textContent = `${Math.round(room.volume).toLocaleString()} ㎥（${fmtYen(room.value)}）`;
+    clearTimeout(tm); tm = setTimeout(() => apply(false), 250); // つまみを動かしている間は確定しない
+  });
+  $('section').addEventListener('change', () => { room = Object.assign({}, room, { section: $('section').value }); apply(false); });
+  document.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => { room = Object.assign({}, PRESETS[b.dataset.preset]); apply(false); }));
+
+  $('vol').value = sound.getVolume();
+  $('volOut').textContent = `${Math.round(sound.getVolume() * 100)}%`;
+  $('vol').addEventListener('input', () => { sound.setVolume(+$('vol').value); $('volOut').textContent = `${Math.round(+$('vol').value * 100)}%`; });
+
+  sound.attachButton($('soundBtn'));
+  sound.onChange(show);
+
+  $('step1').onclick = () => { sound.walked(0.7); show('1歩'); };
+  $('walk5').onclick = () => { const n = sound.walk(5, 2); show(`5m（${n}歩）`); };
+  $('walk15').onclick = () => { const n = sound.walk(15, 6); show(`15m（${n}歩）`); };
+  function crossHatch(cross) {
+    const d = 1.6;
+    sound.hatchStart({ duration: d, crossSection: cross });
+    const secs = sound.SECTIONS.map((s) => s.name);
+    const next = cross ? secs[(secs.indexOf(room.section) + 1) % secs.length] : room.section;
+    const v = cross ? room.volume : Math.max(V_MIN, Math.min(V_MAX, room.volume * (room.volume > 2000 ? 0.4 : 2.5)));
+    setTimeout(() => { room = { volume: v, section: next, value: v / 0.1, size: null }; apply(false); }, d * 500); // 壁を通る瞬間に部屋を替える
+    setTimeout(() => { sound.hatchEnd(); show(); }, d * 1000);
+    show(cross ? 'ハッチ（別の区分へ）' : 'ハッチ（同じ区分）');
+  }
+  $('hatch').onclick = () => crossHatch(false);
+  $('hatchX').onclick = () => crossHatch(true);
+  $('up').onclick = () => { sound.rise('up', 2.2); show('上へ'); };
+  $('down').onclick = () => { sound.rise('down', 2.2); show('下へ'); };
+  $('landBtn').onclick = () => { sound.land(); show('降り立つ'); };
+  $('outBtn').onclick = () => { sound.goOutside(1.9); show('外へ'); };
+  $('inBtn').onclick = () => { sound.goInside(1.9); show('中へ'); };
+
+  let last = '';
+  function show(action) {
+    if (typeof action === 'string') last = action;
+    const d = sound.describe();
+    const lines = [`音：${sound.isOn() ? 'オン' : 'オフ'}　音量 ${Math.round(sound.getVolume() * 100)}%`];
+    if (d) {
+      lines.push(
+        `場所：${d.outside ? '外（立方体の外から）' : '部屋の中'}`,
+        `区分：${d.section}`,
+        `基音：${d.root ?? d.rootName}　和音：${d.chord ?? d.chordLabel}`,
+        `響かせる音域の中心：${Math.round(d.center)}Hz　音色の上限（低域通過）：${Math.round(d.cutoff)}Hz`,
+        `鳴っている声部：${(d.voices || []).map((f) => Math.round(f)).join(', ') || '（音をオンにすると表示）'} Hz`,
+        `体積：${Math.round(d.volume).toLocaleString()}㎥　表面積：${Math.round(d.surface).toLocaleString()}㎡　床：${Math.round(d.floor).toLocaleString()}㎡`,
+        `残響（RT60）：${d.rt.toFixed(2)}秒（Sabine の式 ${d.rtSabine.toFixed(2)}秒、吸音率0.15、上限5秒）`,
+        `初期反射の遅れ：${Math.round(d.predelay * 1000)}ms　残響の割合：${Math.round(d.wet * 100)}%　左右の広がり：${Math.round(d.width * 100)}%`,
+        `足音の残響の割合：${Math.round(d.stepWet * 100)}%（床の広さによる）`,
+      );
+    }
+    if (last) lines.push(`直前の操作：${last}`);
+    $('status').textContent = lines.join('\n');
+  }
+  apply(true);
+  window.__sound = sound;
+</script>
+</body>
+</html>

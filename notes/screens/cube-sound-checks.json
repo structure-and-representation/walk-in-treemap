@@ -1,0 +1,661 @@
+{
+ "ok": true,
+ "checks": [
+  {
+   "check": "既定はオフ",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "オフの間は AudioContext を作らない",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "ボタンのクリックで開始（running）",
+   "ok": true,
+   "detail": "running"
+  },
+  {
+   "check": "ボタンの aria-pressed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "体積のスライダーで部屋が変わる",
+   "ok": true,
+   "detail": "6533㎥, RT 3.34秒"
+  },
+  {
+   "check": "音量の変更",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "裏に回ると一時停止、戻ると再開",
+   "ok": true,
+   "detail": "suspended → running"
+  },
+  {
+   "check": "オフで停止（suspended）",
+   "ok": true,
+   "detail": "suspended"
+  },
+  {
+   "check": "ふたたびオン",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "状態を localStorage に保存",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "動きを減らす設定でも鳴る（オンのまま）",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "コンソールのエラーなし",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "再読み込み後、操作の前は鳴らない",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "再読み込み後、最初の操作で開始",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "large: クリッピングなし",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-21.2), 'rms_db': np.float64(-35.4), 'clipped': 0}"
+  },
+  {
+   "check": "large: ピーク -6dBFS 以下",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-21.2), 'rms_db': np.float64(-35.4), 'clipped': 0}"
+  },
+  {
+   "check": "medium: クリッピングなし",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-20.0), 'rms_db': np.float64(-34.6), 'clipped': 0}"
+  },
+  {
+   "check": "medium: ピーク -6dBFS 以下",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-20.0), 'rms_db': np.float64(-34.6), 'clipped': 0}"
+  },
+  {
+   "check": "small: クリッピングなし",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-20.6), 'rms_db': np.float64(-35.9), 'clipped': 0}"
+  },
+  {
+   "check": "small: ピーク -6dBFS 以下",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-20.6), 'rms_db': np.float64(-35.9), 'clipped': 0}"
+  },
+  {
+   "check": "transition: クリッピングなし",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-19.6), 'rms_db': np.float64(-35.4), 'clipped': 0}"
+  },
+  {
+   "check": "transition: ピーク -6dBFS 以下",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-19.6), 'rms_db': np.float64(-35.4), 'clipped': 0}"
+  },
+  {
+   "check": "xfade_ambient: クリッピングなし",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-24.1), 'rms_db': np.float64(-36.9), 'clipped': 0}"
+  },
+  {
+   "check": "xfade_ambient: ピーク -6dBFS 以下",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-24.1), 'rms_db': np.float64(-36.9), 'clipped': 0}"
+  },
+  {
+   "check": "xfade_ambient_rev: クリッピングなし",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-23.6), 'rms_db': np.float64(-36.4), 'clipped': 0}"
+  },
+  {
+   "check": "xfade_ambient_rev: ピーク -6dBFS 以下",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-23.6), 'rms_db': np.float64(-36.4), 'clipped': 0}"
+  },
+  {
+   "check": "outside: クリッピングなし",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-24.5), 'rms_db': np.float64(-38.4), 'clipped': 0}"
+  },
+  {
+   "check": "outside: ピーク -6dBFS 以下",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-24.5), 'rms_db': np.float64(-38.4), 'clipped': 0}"
+  },
+  {
+   "check": "vertical: クリッピングなし",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-17.8), 'rms_db': np.float64(-33.9), 'clipped': 0}"
+  },
+  {
+   "check": "vertical: ピーク -6dBFS 以下",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-17.8), 'rms_db': np.float64(-33.9), 'clipped': 0}"
+  },
+  {
+   "check": "large: 持続音の実効値が控えめ（-42〜-24 dBFS）",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-25.7), 'rms_db': np.float64(-36.8), 'clipped': 0}"
+  },
+  {
+   "check": "medium: 持続音の実効値が控えめ（-42〜-24 dBFS）",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-22.9), 'rms_db': np.float64(-35.0), 'clipped': 0}"
+  },
+  {
+   "check": "small: 持続音の実効値が控えめ（-42〜-24 dBFS）",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-24.0), 'rms_db': np.float64(-36.2), 'clipped': 0}"
+  },
+  {
+   "check": "xfade_ambient: 切り替えの段差が定常の揺れ +1dB 以内",
+   "ok": true,
+   "detail": "{'change_max_step_db': 4.13, 'steady_max_step_db': 3.49, 'change_min_rms_db': -42.2, 'steady_min_rms_db': -42.1, 'change_hf_spike_db': 2.5, 'steady_hf_spike_db': 2.1, 'change_max_sample_diff': 0.0018}"
+  },
+  {
+   "check": "xfade_ambient: 途切れない（切り替え中の最小が定常の最小 -3dB 以上）",
+   "ok": true,
+   "detail": "{'change_max_step_db': 4.13, 'steady_max_step_db': 3.49, 'change_min_rms_db': -42.2, 'steady_min_rms_db': -42.1, 'change_hf_spike_db': 2.5, 'steady_hf_spike_db': 2.1, 'change_max_sample_diff': 0.0018}"
+  },
+  {
+   "check": "xfade_ambient: クリックなし（4kHz 以上の 5ms 実効値の飛び出しが定常 +6dB 以内）",
+   "ok": true,
+   "detail": "{'change_max_step_db': 4.13, 'steady_max_step_db': 3.49, 'change_min_rms_db': -42.2, 'steady_min_rms_db': -42.1, 'change_hf_spike_db': 2.5, 'steady_hf_spike_db': 2.1, 'change_max_sample_diff': 0.0018}"
+  },
+  {
+   "check": "xfade_ambient_rev: 切り替えの段差が定常の揺れ +1dB 以内",
+   "ok": true,
+   "detail": "{'change_max_step_db': 3.48, 'steady_max_step_db': 4.63, 'change_min_rms_db': -42.1, 'steady_min_rms_db': -42.3, 'change_hf_spike_db': 2.2, 'steady_hf_spike_db': 2.8, 'change_max_sample_diff': 0.0019}"
+  },
+  {
+   "check": "xfade_ambient_rev: 途切れない（切り替え中の最小が定常の最小 -3dB 以上）",
+   "ok": true,
+   "detail": "{'change_max_step_db': 3.48, 'steady_max_step_db': 4.63, 'change_min_rms_db': -42.1, 'steady_min_rms_db': -42.3, 'change_hf_spike_db': 2.2, 'steady_hf_spike_db': 2.8, 'change_max_sample_diff': 0.0019}"
+  },
+  {
+   "check": "xfade_ambient_rev: クリックなし（4kHz 以上の 5ms 実効値の飛び出しが定常 +6dB 以内）",
+   "ok": true,
+   "detail": "{'change_max_step_db': 3.48, 'steady_max_step_db': 4.63, 'change_min_rms_db': -42.1, 'steady_min_rms_db': -42.3, 'change_hf_spike_db': 2.2, 'steady_hf_spike_db': 2.8, 'change_max_sample_diff': 0.0019}"
+  },
+  {
+   "check": "outside: 切り替えの段差が定常の揺れ +1dB 以内",
+   "ok": true,
+   "detail": "{'change_max_step_db': 4.59, 'steady_max_step_db': 4.02, 'change_min_rms_db': -49.6, 'steady_min_rms_db': -49.6, 'change_hf_spike_db': 3.0, 'steady_hf_spike_db': 2.5, 'change_max_sample_diff': 0.0033}"
+  },
+  {
+   "check": "outside: 途切れない（切り替え中の最小が定常の最小 -3dB 以上）",
+   "ok": true,
+   "detail": "{'change_max_step_db': 4.59, 'steady_max_step_db': 4.02, 'change_min_rms_db': -49.6, 'steady_min_rms_db': -49.6, 'change_hf_spike_db': 3.0, 'steady_hf_spike_db': 2.5, 'change_max_sample_diff': 0.0033}"
+  },
+  {
+   "check": "outside: クリックなし（4kHz 以上の 5ms 実効値の飛び出しが定常 +6dB 以内）",
+   "ok": true,
+   "detail": "{'change_max_step_db': 4.59, 'steady_max_step_db': 4.02, 'change_min_rms_db': -49.6, 'steady_min_rms_db': -49.6, 'change_hf_spike_db': 3.0, 'steady_hf_spike_db': 2.5, 'change_max_sample_diff': 0.0033}"
+  },
+  {
+   "check": "transition: ハッチの音のピーク -12dBFS 以下",
+   "ok": true,
+   "detail": "{'peak_db': np.float64(-19.6), 'rms_db': np.float64(-35.4), 'clipped': 0}"
+  },
+  {
+   "check": "残響：測定値が設計の ±20% 以内",
+   "ok": true,
+   "detail": "小 45㎥ 0.63/0.64, 予備費 1,000㎥ 1.79/1.79, 中 2,500㎥ 2.42/2.42, 国債費 9,000㎥ 3.71/3.7, 年金給付費 14,094㎥ 4.21/4.22"
+  },
+  {
+   "check": "残響：体積が大きいほど長い",
+   "ok": true,
+   "detail": "[0.63, 1.79, 2.42, 3.71, 4.21]"
+  },
+  {
+   "check": "周波数の重心：体積が大きいほど低い",
+   "ok": true,
+   "detail": "[249, 140, 124, 121, 90]"
+  },
+  {
+   "check": "区分：同じ区分（1,000㎥と6,000㎥）の音名の類似度が、大きい4区分どうしのどの組よりも高い",
+   "ok": true,
+   "detail": "同じ区分の最小 0.894 / 別の区分の最大 0.174"
+  }
+ ],
+ "metrics": {
+  "large": {
+   "level": {
+    "peak_db": -21.2,
+    "rms_db": -35.4,
+    "clipped": 0
+   },
+   "describes": [
+    {
+     "outside": false,
+     "section": "社会保障関係費",
+     "root": "D（73.4Hz を基準）",
+     "chord": "長三和音＋9 [0, 7, 14, 16]",
+     "volume": 14094,
+     "surface": 3582,
+     "floor": 486,
+     "rtSabine": 4.223,
+     "rt": 4.223,
+     "predelay": 0.034,
+     "wet": 0.7,
+     "width": 0.9,
+     "center": 82,
+     "cutoff": 700,
+     "stepWet": 0.846
+    }
+   ],
+   "ambient_only": {
+    "peak_db": -25.7,
+    "rms_db": -36.8,
+    "clipped": 0
+   }
+  },
+  "medium": {
+   "level": {
+    "peak_db": -20.0,
+    "rms_db": -34.6,
+    "clipped": 0
+   },
+   "describes": [
+    {
+     "outside": false,
+     "section": "国債費",
+     "root": "F（87.3Hz を基準）",
+     "chord": "短7 [0, 7, 10, 15]",
+     "volume": 2500,
+     "surface": 1110.6,
+     "floor": 208.5,
+     "rtSabine": 2.416,
+     "rt": 2.416,
+     "predelay": 0.026,
+     "wet": 0.554,
+     "width": 0.69,
+     "center": 117.957,
+     "cutoff": 988.788,
+     "stepWet": 0.731
+    }
+   ],
+   "ambient_only": {
+    "peak_db": -22.9,
+    "rms_db": -35.0,
+    "clipped": 0
+   }
+  },
+  "small": {
+   "level": {
+    "peak_db": -20.6,
+    "rms_db": -35.9,
+    "clipped": 0
+   },
+   "describes": [
+    {
+     "outside": false,
+     "section": "社会保障関係費",
+     "root": "D（73.4Hz を基準）",
+     "chord": "長三和音＋9 [0, 7, 14, 16]",
+     "volume": 45.6,
+     "surface": 76.864,
+     "floor": 11.392,
+     "rtSabine": 0.637,
+     "rt": 0.637,
+     "predelay": 0.006,
+     "wet": 0.215,
+     "width": 0.201,
+     "center": 274.626,
+     "cutoff": 2206.75,
+     "stepWet": 0.337
+    }
+   ],
+   "ambient_only": {
+    "peak_db": -24.0,
+    "rms_db": -36.2,
+    "clipped": 0
+   }
+  },
+  "transition": {
+   "level": {
+    "peak_db": -19.6,
+    "rms_db": -35.4,
+    "clipped": 0
+   },
+   "describes": [
+    {
+     "outside": false,
+     "section": "社会保障関係費",
+     "root": "D（73.4Hz を基準）",
+     "chord": "長三和音＋9 [0, 7, 14, 16]",
+     "volume": 45.6,
+     "surface": 76.864,
+     "floor": 11.392,
+     "rtSabine": 0.637,
+     "rt": 0.637,
+     "predelay": 0.006,
+     "wet": 0.215,
+     "width": 0.201,
+     "center": 274.626,
+     "cutoff": 2206.75,
+     "stepWet": 0.337
+    },
+    {
+     "outside": false,
+     "section": "国債費",
+     "root": "F（87.3Hz を基準）",
+     "chord": "短7 [0, 7, 10, 15]",
+     "volume": 9000,
+     "surface": 2610,
+     "floor": 450,
+     "rtSabine": 3.701,
+     "rt": 3.701,
+     "predelay": 0.032,
+     "wet": 0.663,
+     "width": 0.846,
+     "center": 90.014,
+     "cutoff": 764.838,
+     "stepWet": 0.836
+    }
+   ],
+   "peaks": [
+    {
+     "t": 4.8,
+     "rms_db": -26.6
+    },
+    {
+     "t": 4.85,
+     "rms_db": -30.4
+    },
+    {
+     "t": 2.15,
+     "rms_db": -31.7
+    },
+    {
+     "t": 1.85,
+     "rms_db": -32.0
+    }
+   ],
+   "peak_at_s": 4.819
+  },
+  "xfade_ambient": {
+   "level": {
+    "peak_db": -24.1,
+    "rms_db": -36.9,
+    "clipped": 0
+   },
+   "describes": [
+    {
+     "outside": false,
+     "section": "社会保障関係費",
+     "root": "D（73.4Hz を基準）",
+     "chord": "長三和音＋9 [0, 7, 14, 16]",
+     "volume": 45.6,
+     "surface": 76.864,
+     "floor": 11.392,
+     "rtSabine": 0.637,
+     "rt": 0.637,
+     "predelay": 0.006,
+     "wet": 0.215,
+     "width": 0.201,
+     "center": 274.626,
+     "cutoff": 2206.75,
+     "stepWet": 0.337
+    },
+    {
+     "outside": false,
+     "section": "国債費",
+     "root": "F（87.3Hz を基準）",
+     "chord": "短7 [0, 7, 10, 15]",
+     "volume": 9000,
+     "surface": 2610,
+     "floor": 450,
+     "rtSabine": 3.701,
+     "rt": 3.701,
+     "predelay": 0.032,
+     "wet": 0.663,
+     "width": 0.846,
+     "center": 90.014,
+     "cutoff": 764.838,
+     "stepWet": 0.836
+    }
+   ],
+   "continuity": {
+    "change_max_step_db": 4.13,
+    "steady_max_step_db": 3.49,
+    "change_min_rms_db": -42.2,
+    "steady_min_rms_db": -42.1,
+    "change_hf_spike_db": 2.5,
+    "steady_hf_spike_db": 2.1,
+    "change_max_sample_diff": 0.0018
+   }
+  },
+  "xfade_ambient_rev": {
+   "level": {
+    "peak_db": -23.6,
+    "rms_db": -36.4,
+    "clipped": 0
+   },
+   "describes": [
+    {
+     "outside": false,
+     "section": "社会保障関係費",
+     "root": "D（73.4Hz を基準）",
+     "chord": "長三和音＋9 [0, 7, 14, 16]",
+     "volume": 14094,
+     "surface": 3582,
+     "floor": 486,
+     "rtSabine": 4.223,
+     "rt": 4.223,
+     "predelay": 0.034,
+     "wet": 0.7,
+     "width": 0.9,
+     "center": 82,
+     "cutoff": 700,
+     "stepWet": 0.846
+    },
+    {
+     "outside": false,
+     "section": "社会保障関係費",
+     "root": "D（73.4Hz を基準）",
+     "chord": "長三和音＋9 [0, 7, 14, 16]",
+     "volume": 45.6,
+     "surface": 76.864,
+     "floor": 11.392,
+     "rtSabine": 0.637,
+     "rt": 0.637,
+     "predelay": 0.006,
+     "wet": 0.215,
+     "width": 0.201,
+     "center": 274.626,
+     "cutoff": 2206.75,
+     "stepWet": 0.337
+    }
+   ],
+   "continuity": {
+    "change_max_step_db": 3.48,
+    "steady_max_step_db": 4.63,
+    "change_min_rms_db": -42.1,
+    "steady_min_rms_db": -42.3,
+    "change_hf_spike_db": 2.2,
+    "steady_hf_spike_db": 2.8,
+    "change_max_sample_diff": 0.0019
+   }
+  },
+  "outside": {
+   "level": {
+    "peak_db": -24.5,
+    "rms_db": -38.4,
+    "clipped": 0
+   },
+   "describes": [
+    {
+     "outside": false,
+     "section": "予備費",
+     "root": "C（65.4Hz を基準）",
+     "chord": "空虚5度 [0, 7, 12, 19]",
+     "volume": 998.784,
+     "surface": 599.76,
+     "floor": 97.92,
+     "rtSabine": 1.787,
+     "rt": 1.787,
+     "predelay": 0.021,
+     "wet": 0.477,
+     "width": 0.578,
+     "center": 143.16,
+     "cutoff": 1188.483,
+     "stepWet": 0.629
+    }
+   ],
+   "continuity": {
+    "change_max_step_db": 4.59,
+    "steady_max_step_db": 4.02,
+    "change_min_rms_db": -49.6,
+    "steady_min_rms_db": -49.6,
+    "change_hf_spike_db": 3.0,
+    "steady_hf_spike_db": 2.5,
+    "change_max_sample_diff": 0.0033
+   }
+  },
+  "vertical": {
+   "level": {
+    "peak_db": -17.8,
+    "rms_db": -33.9,
+    "clipped": 0
+   },
+   "describes": [
+    {
+     "outside": false,
+     "section": "国債費",
+     "root": "F（87.3Hz を基準）",
+     "chord": "短7 [0, 7, 10, 15]",
+     "volume": 2500,
+     "surface": 1110.6,
+     "floor": 208.5,
+     "rtSabine": 2.416,
+     "rt": 2.416,
+     "predelay": 0.026,
+     "wet": 0.554,
+     "width": 0.69,
+     "center": 117.957,
+     "cutoff": 988.788,
+     "stepWet": 0.731
+    }
+   ]
+  },
+  "sizes": [
+   {
+    "room": "小 45㎥",
+    "volume": 46,
+    "rt_expected": 0.64,
+    "rt_sabine": 0.64,
+    "rt_measured": 0.63,
+    "centroid_hz": 249,
+    "center_hz": 275,
+    "ambient_rms_db": -36.1,
+    "wet": 0.22
+   },
+   {
+    "room": "予備費 1,000㎥",
+    "volume": 999,
+    "rt_expected": 1.79,
+    "rt_sabine": 1.79,
+    "rt_measured": 1.79,
+    "centroid_hz": 140,
+    "center_hz": 143,
+    "ambient_rms_db": -36.1,
+    "wet": 0.48
+   },
+   {
+    "room": "中 2,500㎥",
+    "volume": 2500,
+    "rt_expected": 2.42,
+    "rt_sabine": 2.42,
+    "rt_measured": 2.42,
+    "centroid_hz": 124,
+    "center_hz": 118,
+    "ambient_rms_db": -34.9,
+    "wet": 0.55
+   },
+   {
+    "room": "国債費 9,000㎥",
+    "volume": 9000,
+    "rt_expected": 3.7,
+    "rt_sabine": 3.7,
+    "rt_measured": 3.71,
+    "centroid_hz": 121,
+    "center_hz": 90,
+    "ambient_rms_db": -37.2,
+    "wet": 0.66
+   },
+   {
+    "room": "年金給付費 14,094㎥",
+    "volume": 14094,
+    "rt_expected": 4.22,
+    "rt_sabine": 4.22,
+    "rt_measured": 4.21,
+    "centroid_hz": 90,
+    "center_hz": 82,
+    "ambient_rms_db": -36.7,
+    "wet": 0.7
+   }
+  ],
+  "section_similarity": {
+   "same_section_1000_vs_6000": {
+    "社会保障関係費": 0.894,
+    "国債費": 0.976,
+    "地方交付税交付金等": 0.935,
+    "防衛関係費": 0.95
+   },
+   "different_sections_1000": {
+    "社会保障関係費×国債費": 0.0,
+    "社会保障関係費×地方交付税交付金等": 0.016,
+    "社会保障関係費×防衛関係費": 0.174,
+    "国債費×地方交付税交付金等": 0.0,
+    "国債費×防衛関係費": 0.001,
+    "地方交付税交付金等×防衛関係費": 0.0
+   },
+   "strongest_pitch_classes_1000": {
+    "社会保障関係費": [
+     "E",
+     "D",
+     "A",
+     "F#"
+    ],
+    "国債費": [
+     "F",
+     "G#",
+     "C",
+     "D#"
+    ],
+    "地方交付税交付金等": [
+     "B",
+     "C#",
+     "F#",
+     "G#"
+    ],
+    "防衛関係費": [
+     "G",
+     "D",
+     "A",
+     "D#"
+    ]
+   }
+  }
+ }
+}
