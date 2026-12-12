@@ -1,0 +1,19 @@
+{
+  "name": "walk-in-treemap-spike-text",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "日本語の文字を three.js の3D空間に出す方式の確認用ページ（troika-three-text）",
+  "scripts": {
+    "vendor": "mkdir -p vendor/three/addons/loaders vendor/three/addons/geometries vendor/troika && cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js vendor/three/ && cp node_modules/troika-three-text/dist/troika-three-text.esm.js node_modules/troika-three-utils/dist/troika-three-utils.esm.js node_modules/troika-worker-utils/dist/troika-worker-utils.esm.js vendor/troika/ && cp node_modules/webgl-sdf-generator/dist/webgl-sdf-generator.min.mjs vendor/troika/webgl-sdf-generator.min.js && cp node_modules/bidi-js/dist/bidi.min.mjs vendor/troika/bidi.min.js && cp node_modules/three/examples/jsm/loaders/FontLoader.js vendor/three/addons/loaders/ && cp node_modules/three/examples/jsm/geometries/TextGeometry.js vendor/three/addons/geometries/",
+    "font:fetch": "sh tools/fetch-font.sh",
+    "font:chars": "node tools/collect-chars.mjs ../data/budget.provisional.json texts.json > chars-project.txt",
+    "font:subset": "python3 tools/make-subset.py tools/src-fonts/NotoSansJP-Bold.otf chars-project.txt fonts/WalkSansJP-Bold.subset.woff",
+    "font:check": "python3 tools/check-coverage.py fonts/WalkSansJP-Bold.subset.woff chars-project.txt",
+    "shot": "python3 -I shot.py"
+  },
+  "dependencies": {
+    "three": "0.187.0",
+    "troika-three-text": "0.54.0"
+  }
+}
