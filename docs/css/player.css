@@ -1,0 +1,299 @@
+/* 再生操作・字幕・開始画面（docs/js/ui/player.js が作るDOMに対応）。
+   色は --wit-* の変数から取る。ページ側で上書きできる。 */
+
+.wit-ui {
+  --wit-ink: #f4f6f8;        /* 文字・つまみの色 */
+  --wit-line: #8a95a2;       /* トラックの色（罫線と同じ中間色） */
+  --wit-bg: #14181d;         /* 操作部の背景。つまみの縁の色と同じにして、トラックから浮かせる */
+  --wit-focus: #8cc0ff;
+  --wit-font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", Meiryo, system-ui, sans-serif;
+
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  font-family: var(--wit-font);
+  color: var(--wit-ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+.wit-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- 画面下：字幕の上に操作部 ------------------------------------------- */
+.wit-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .6rem;
+  padding: 0 max(.5rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) max(.5rem, env(safe-area-inset-left));
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.wit-caption-host {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* 開始画面のあいだは、字幕と操作部を出さない（背景に透けて紛らわしいため） */
+.wit-ui:not(.is-started) .wit-dock { visibility: hidden; }
+
+/* ---- 字幕 ------------------------------------------------------------- */
+.wit-caption {
+  box-sizing: border-box;
+  width: min(100%, 44em);
+  max-height: 40vh;
+  overflow-y: auto;
+  padding: .5em .9em;
+  border-radius: .4em;
+  background: rgba(0, 0, 0, .72);
+  color: #fff;
+  font-family: var(--wit-font);
+  font-weight: 700;
+  font-size: calc(var(--wit-caption-scale, 1) * clamp(1rem, .75rem + 1.6vmin, 1.9rem));
+  line-height: 1.6;
+  text-align: center;
+  text-wrap: balance;
+  word-break: auto-phrase;
+  line-break: strict;
+  overflow-wrap: anywhere;
+  white-space: pre-line;      /* 字幕の文の中の改行（\n）を生かす */
+  pointer-events: none;
+}
+.wit-caption:empty { display: none; }
+
+/* ---- 操作部 ----------------------------------------------------------- */
+.wit-controls {
+  box-sizing: border-box;
+  width: min(100%, 52rem);
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "play time seek size";
+  align-items: center;
+  column-gap: .5rem;
+  padding: .25rem .75rem .25rem .375rem;
+  background: var(--wit-bg);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 14px;
+  color: var(--wit-ink);
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: opacity .4s ease;
+}
+.wit-play { grid-area: play; }
+.wit-time { grid-area: time; }
+.seek { grid-area: seek; }
+.wit-size-host { grid-area: size; }
+
+/* 操作がないとき：薄くする（触れる・動かす・焦点が移ると戻る） */
+.wit-ui.is-idle .wit-controls { opacity: .22; }
+
+.wit-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.wit-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+.wit-btn:disabled { opacity: .35; cursor: default; }
+.wit-btn:focus-visible,
+.wit-start-btn:focus-visible {
+  outline: 2px solid var(--wit-focus);
+  outline-offset: 2px;
+}
+
+.wit-icon { width: 26px; height: 26px; fill: currentColor; }
+
+.wit-time {
+  display: inline-flex;
+  gap: .35em;
+  min-width: 6.2em;
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.wit-time-sep, .wit-time-dur { opacity: .7; }
+
+.wit-capsize { display: flex; }
+.wit-capsize-btn { width: 40px; font-weight: 700; }
+.wit-capsize-smaller { font-size: .85rem; }
+.wit-capsize-larger { font-size: 1.2rem; }
+
+/* ---- シークバー：1時点を選ぶスライダー（single-point-slider の定義）----------
+   トラックは端から端まで同じ色・同じ太さ（2px）。つまみは直径20pxの丸で、
+   背景色の縁3pxとその外側の細い輪で、トラックから浮かせる。選択済み区間の塗りは置かない。 */
+.seek {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 28px;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  cursor: ew-resize;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  --ink: var(--wit-ink);
+  --line: var(--wit-line);
+  --bg: var(--wit-bg);
+}
+.seek::-webkit-slider-runnable-track { height: 2px; background: var(--line); border-radius: 1px; }
+.seek::-moz-range-track { height: 2px; background: var(--line); border-radius: 1px; }
+.seek::-moz-range-progress { background: transparent; }
+.seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -9px;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+.seek::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+/* キーボードの焦点：つまみの外にもう1本、輪を足す */
+.seek:focus { outline: none; }
+.seek:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 4.5px var(--wit-focus); }
+.seek:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 4.5px var(--wit-focus); }
+
+/* 指で触る端末：つまみは同じ大きさのまま、つかめる範囲を上下に広げる */
+@media (pointer: coarse) {
+  .seek { height: 44px; }
+}
+
+/* ---- スマホの縦向き（幅が狭いとき）：シークバーを上の段に ---------------------- */
+@media (max-width: 560px) {
+  .wit-controls {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "seek seek seek"
+      "play time size";
+    padding: .125rem .5rem .375rem;
+    column-gap: .25rem;
+  }
+  .wit-time { min-width: 0; }
+}
+
+/* ---- スマホの横向き（高さが低いとき）：1行にまとめて、画の邪魔をしない ------------- */
+@media (max-height: 520px) and (min-width: 561px) {
+  .wit-dock { gap: .4rem; padding-bottom: max(.5rem, env(safe-area-inset-bottom)); }
+  .wit-controls { width: min(100%, 44rem); padding-block: .125rem; }
+  .wit-btn { width: 40px; height: 40px; }
+}
+
+/* ---- 開始画面 --------------------------------------------------------- */
+.wit-start {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 1.5rem max(1.5rem, env(safe-area-inset-right)) 1.5rem max(1.5rem, env(safe-area-inset-left));
+  overflow: auto;
+  background: rgba(12, 16, 20, .9);
+  color: #fff;
+  pointer-events: auto;
+}
+.wit-start[hidden] { display: none; }
+.wit-start-card { box-sizing: border-box; width: min(100%, 34rem); margin: auto; }
+.wit-start-mark {
+  display: grid;
+  grid-template-columns: 5fr 3fr;
+  grid-template-rows: 3fr 2fr;
+  gap: 3px;
+  width: 3.4rem;
+  height: 2.3rem;
+  margin-bottom: 1.25rem;
+}
+.wit-start-mark span { background: rgba(255, 255, 255, .85); }
+.wit-start-mark span:nth-child(1) { grid-row: 1 / 3; }
+.wit-start-mark span:nth-child(2) { background: rgba(255, 255, 255, .55); }
+.wit-start-mark span:nth-child(3) { background: rgba(255, 255, 255, .3); }
+.wit-start-title {
+  margin: 0;
+  font-size: clamp(2rem, 1.3rem + 3.2vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+}
+.wit-start-sub { margin: .5rem 0 0; font-size: 1.1rem; font-weight: 700; opacity: .9; }
+.wit-start-desc { margin: 1.25rem 0 0; font-size: 1rem; line-height: 1.9; text-wrap: pretty; word-break: auto-phrase; line-break: strict; }
+.wit-start-meta { margin: .75rem 0 0; font-size: .9rem; opacity: .7; }
+.wit-start-note {
+  margin: 1.25rem 0 0;
+  padding: .75rem 1rem;
+  border-left: 3px solid var(--wit-focus);
+  background: rgba(255, 255, 255, .08);
+  font-size: .95rem;
+  line-height: 1.7;
+}
+.wit-start-note[hidden] { display: none; }
+.wit-start-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 12rem;
+  height: 3.5rem;
+  margin: 1.75rem 0 0;
+  padding: 0 2rem;
+  border: 0;
+  border-radius: 999px;
+  background: #f4f6f8;
+  color: #14181d;
+  font: 700 1.15rem/1 var(--wit-font);
+  letter-spacing: .08em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.wit-start-btn:hover { background: #fff; }
+.wit-start-keys { margin: 1.25rem 0 0; font-size: .85rem; opacity: .6; }
+@media (pointer: coarse) { .wit-start-keys { display: none; } }
+@media (max-height: 520px) {
+  .wit-start { place-items: start center; }
+  .wit-start-mark { display: none; }
+  .wit-start-desc { margin-top: .75rem; line-height: 1.7; }
+  .wit-start-btn { margin-top: 1rem; height: 3rem; }
+}
+
+/* ---- 動きを減らす設定：遷移・フェードをなくす ---------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .wit-controls { transition: none; }
+}

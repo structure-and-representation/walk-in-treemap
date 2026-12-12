@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>確認用：再生操作・字幕（3Dなし）</title>
+  <link rel="stylesheet" href="../css/player.css">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    /* 時刻が伝わっていることを見せる背景：色相が t に応じて変わり、四角が右へ進む */
+    #bg { position: fixed; inset: 0; background: hsl(200 45% 70%); }
+    #marker { position: absolute; top: 28%; left: 0; width: 5rem; height: 5rem; border-radius: 6px; background: hsl(20 60% 40%); }
+    #readout { position: fixed; top: .75rem; left: .75rem; margin: 0; padding: .25rem .6rem; border-radius: 4px;
+      background: rgba(255, 255, 255, .8); color: #222; font: 14px/1.4 ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+  <div id="bg"><div id="marker"></div></div>
+  <p id="readout">t = <output id="t">0.00</output> s ／ 部屋: <output id="roomOut">-</output></p>
+
+  <script type="module">
+    import { createClock } from '../js/ui/clock.js';
+    import { createPlayer } from '../js/ui/player.js';
+
+    // ?duration=3 のように、総時間を試験用に短くできる
+    const params = new URLSearchParams(location.search);
+    const duration = Number(params.get('duration')) || 60;
+
+    // 仮の字幕。金額は「39.1兆円」の書式。26〜34秒は字幕なし（間）
+    const cues = [
+      { start: 0,  end: 8,  text: 'ここは、国の予算の中にある、ひとつの部屋です。' },
+      { start: 8,  end: 17, text: 'この部屋がおよそ1兆円。10メートル四方の広さです。' },
+      { start: 17, end: 26, text: '社会保障関係費、39.1兆円。予算のおよそ3分の1です。' },
+      { start: 34, end: 46, text: '国債費、31.3兆円。借金の返済と、その利子です。' },
+      { start: 46, end: 53, text: 'この作品では、1兆円を100平方メートルの床で表しています。' },
+      { start: 53, end: 60, text: '歩いてきたのは、122.3兆円の、一枚の地図でした。' },
+    ];
+    // 「いまいる部屋」（読み上げ用）の仮データ
+    const rooms = [
+      { from: 0,  text: 'いまいる部屋：小さな部屋。' },
+      { from: 17, text: 'いまいる部屋：社会保障関係費、39.1兆円。' },
+      { from: 34, text: 'いまいる部屋：国債費、31.3兆円。' },
+    ];
+
+    const clock = createClock({ duration });
+    const player = createPlayer({
+      clock,
+      cues: duration === 60 ? cues : cues.map((c) => ({ ...c, start: c.start * duration / 60, end: c.end * duration / 60 })),
+      showStart: params.get('start') !== '0',
+      onStart: () => { window.__startCalls = (window.__startCalls || 0) + 1; },
+    });
+
+    const bg = document.getElementById('bg');
+    const marker = document.getElementById('marker');
+    const tOut = document.getElementById('t');
+    const roomOut = document.getElementById('roomOut');
+    clock.subscribe((t) => {
+      const p = t / clock.duration;
+      bg.style.background = `hsl(${200 + 160 * p} 45% 70%)`;
+      marker.style.left = `calc(${p * 100}% - ${p * 5}rem)`;
+      tOut.textContent = t.toFixed(2);
+      const room = [...rooms].reverse().find((r) => t >= r.from * duration / 60);
+      player.subtitles.setRoom(room ? room.text : '');
+      roomOut.textContent = room ? room.text : '-';
+    });
+
+    window.__dev = { clock, player };
+  </script>
+</body>
+</html>
