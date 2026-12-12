@@ -21,7 +21,7 @@ export const DARK_LEVEL = q === '0' || q === '1' ? Number(q) : DARK_LEVEL_DEFAUL
  *   haze かすみの色の強さの倍率、grid 暗い所での目盛りの線の自己発光、unit 1兆円の枠の線の濃さ（不透明度）
  */
 export const LEVELS = [
-  { dl: 0.03, top: 1.15, amb: 0.44, roomKMin: 0.5, neighbor: 0.2, topMin: 10, cap: 0.55, reach: 3.0, haze: 1.0, grid: 0.02, unit: 0.7 },
+  { dl: 0.05, top: 1.3, amb: 0.54, roomKMin: 0.5, neighbor: 0.2, topMin: 10, cap: 0.55, reach: 3.0, haze: 1.0, grid: 0.02, unit: 0.7 },
   { dl: -0.06, top: 0.3, amb: 0.08, roomKMin: 0.06, neighbor: 0.04, topMin: 14, cap: 0.4, reach: 2.6, haze: 0.35, grid: 0.04, unit: 0.8 },
 ];
 export const LEVEL = LEVELS[DARK_LEVEL];

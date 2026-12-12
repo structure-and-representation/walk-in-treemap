@@ -940,7 +940,7 @@ async function main() {
         const to = L.byId.get(o.h.to);
         return { id: o.h.id, to: to.id, toName: to.name, toValue: to.value, kind: o.h.kind, sameSection: o.h.sameSection, hole: o.h.hole, outer: o.h.outer, border: o.h.border,
           center: o.worldCenter, screen: screenOf(o.worldCenter), labelForced: o.labelForced, label: o.label?.text,
-          visitedDest: o.state.visitedDest, passed: o.state.passed, ring: o.passRing.visible, frameColor: '#' + o.frames[0].material.color.getHexString(), dark: o.dark,
+          visitedDest: o.state.visitedDest, passed: o.state.passed, ring: o.passRing.visible, frameColor: o.frames[0] ? '#' + o.frames[0].material.color.getHexString() : null, hoverRim: !!o.hoverRim?.visible, dark: o.dark,
           // 強調の検査用：縁（frames）の色すべて、強調中か、漏れ光の強め方、文字の大きさ、穴の画面上の箱（画素）
           frameColors: o.frames.map((f) => '#' + f.material.color.getHexString()), on: !!o.on,
           glowBoost: S.lights[L.byId.get(S.roomId).hatches.findIndex((x) => x.id === o.h.id)]?.boost ?? 1, labelSize: o.label?.fontSize ?? null,

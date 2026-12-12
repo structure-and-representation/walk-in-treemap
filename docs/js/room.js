@@ -16,7 +16,7 @@ import { formatDims } from './layout3d.js';
 import { standEye } from './motion.js';
 import { makeText, placeOnFace, wrapName, widthEm } from './text3d.js';
 
-const RIM = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('rim')) || 'thick';
+const RIM = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('rim')) || 'none';
 const UP = [0, 1, 0];
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const add = (a, b) => a.map((v, i) => v + b[i]);
@@ -458,10 +458,13 @@ export function createRoom3D(L, colors, material, room) {
       const destSec = sectionColor(to.sectionName);
       const obj = { h, face: f, uv, to, group: new THREE.Group(), frames: [], baseColors: [], lightK: 1, dark: false };
       obj.group.name = `hatch ${h.id}`;
-      // 縁取りの太さ（URL の ?rim=thick|thin|none。既定は thick。作者に選んでもらうための切り替え）
+      // 縁取りの太さ（URL の ?rim=thick|thin|none。既定は none＝縁取りなし。作者の決定 2026-12-12）
       const rimOuter = RIM === 'thin' ? h.hole + 0.1 : h.outer;
       if (RIM === 'none') {
-        // 縁取りなし：開口と漏れる光だけ
+        // 縁取りなし：開口と漏れる光だけ。選んでいる間だけ、細い縁（行き先の色）を出す
+        obj.hoverRim = ringMesh(f, uv, h.hole + 0.08, h.hole, hiliteColor(new THREE.Color(h.sameSection ? destHex : destSec)), 0.004, { layer: 1 });
+        obj.hoverRim.visible = false;
+        obj.group.add(obj.hoverRim);
       } else if (h.sameSection) {
         // 同じ区分の中へ：この部屋と同系の、行き先の部屋の色の縁（少し暗い）
         obj.frames.push(ringMesh(f, uv, rimOuter, h.hole, shade(destHex, -0.1), 0.004));
@@ -972,6 +975,7 @@ export function setHatchState(obj, { visitedDest = false, passed = false } = {})
  */
 export function highlightHatch(obj, on) {
   obj.on = on;
+  if (obj.hoverRim) obj.hoverRim.visible = !!on;
   obj.frames.forEach((fr, i) => {
     fr.material.color.copy(obj.baseColors[i]);
     if (i === 0) { // 縁（内縁の濃い線はそのまま）

@@ -694,7 +694,11 @@ def hatch_emphasis_check(pg, fails):
                 pg.evaluate("async () => { await __cube.select(null); }")
                 off = [x for x in pg.evaluate("() => __cube.hatches()") if x["id"] == hid][0]
                 y_ref = ring_stats(pg.screenshot(), off["holeBox"], pad)[1]
-            lb, la = lum(base["frameColors"][0]), lum(on["frameColors"][0])
+            # 縁取りなし（既定）のときは、選んでいる間だけ出る細い縁（hoverRim）で確かめる
+            norim = not base["frameColors"]
+            lb, la = (0.0, 1.0 if on.get("hoverRim") else 0.0) if norim else (lum(base["frameColors"][0]), lum(on["frameColors"][0]))
+            if norim and base.get("hoverRim"):
+                fails.append(f"選んでいないのに細い縁が出ている（{mode}）: {hid}")
             case[mode] = {"whiteFrac": round(w1, 4), "ringY": round(y1, 4), "ringYOff": round(y_ref, 4), "rimLumBefore": round(lb, 4), "rimLumAfter": round(la, 4), "boost": on["glowBoost"],
                           "labelBefore": base["labelSize"], "labelAfter": on["labelSize"], "tip": bool(st["tip"]), "on": on["on"]}
             if not on["on"]:
