@@ -1,0 +1,57 @@
+# テスト用の入口（`window.__wit` と URL クエリ）
+
+`docs/js/main.js` が用意する。Playwright などから使う。形の定義は `notes/architecture.md`（場面モデル・FrameState）。
+
+## URL クエリ
+
+| クエリ | 意味 |
+|---|---|
+| なし／`?view=eye` | 出発点の部屋（順路の最初）の入口に立つ目線 |
+| `?view=eye&room=ID` | 指定した部屋の入口に立つ。ID は `区分/部屋`（例 `国債費/債務償還費`）。区分名・名前も可（同名が複数なら警告して順路で最初のもの）。見つからなければ警告を出し（`#status` と `console.warn`）、出発点の部屋に立つ |
+| `?view=top` | 真上の正射影 |
+| `&still=1` | 撮影用（`preserveDrawingBuffer: true`）。描画ループはもともと回していないので、最初の1フレームを描いて止まる |
+| `&t=秒` | 最初の時刻（今の Director は t によらない） |
+| `&wall2=1.1` | 2階層目の壁の高さ（m）を変える比較用 |
+
+準備ができると `<body data-ready="1">`。失敗すると `<body data-error="1">` と `#status` にエラー文。
+
+## `window.__wit`
+
+`window.__wit.ready` は、モジュールが読み込まれた直後から存在する（他の項目は準備完了後に追加される）。旧名 `window.walkInTreemap` は同じオブジェクト（移行期間のみ）。
+
+| 名前 | 型 | 説明 |
+|---|---|---|
+| `ready` | `Promise<{ view, roomId, still }>` | 最初の画を描き終えると解決。データやWebGLの失敗では reject |
+| `goto(roomId)` | `(string) => FrameState & { clearance }` | その部屋の入口に立つ固定の Director に切り替えて描く。見つからなければ例外。名前があいまいなら `console.warn` |
+| `seek(t)` | `(number) => FrameState` | 時刻 t の状態を作って反映し、描く（補間しない）。今の Director は t によらず同じ画 |
+| `state()` | `() => object` | 今の FrameState（`camera`, `fog`, `grid`, `walls`, `people`, `fade`, `roomId`, `view`, `t`）に加えて、`director`（id）、`duration`、`clearance`（カメラと壁の距離の検査）、`data`（データの検算結果）、`model`（部屋・壁・戸口などの数、`allDoorsOk`、`layoutMs`、`warnings`）、`render`（描画呼び出しの数と三角形の数） |
+| `duration` | `number` | 今の Director の長さ（秒）。固定の画は 0 |
+| `setDirector(d)` | `(Director) => FrameState` | 差し込み口（architecture.md 5章）。t を 0 に戻して描く |
+| `checkCameras(ids?)` | `(string[]?) => [{ id, position, distance, wallId, inBounds, ok }]` | 指定した部屋（省略時は順路の全部屋）について、入口に立つ状態のカメラが壁から 0.4m 以上離れて床の上にあるかを調べる。描画しない |
+| `render()` | `() => FrameState` | 今の t で描き直す |
+| `model` | SceneModel | 場面モデルそのもの（読み取り専用として扱う） |
+| `stage`, `renderer`, `THREE` | — | デバッグ用 |
+
+### 例
+
+```js
+await page.goto('http://localhost:8765/?still=1');
+await page.evaluate(() => __wit.ready);
+const bad = await page.evaluate(() => __wit.checkCameras().filter((c) => !c.ok));   // [] になること
+await page.evaluate(() => __wit.goto('国債費/債務償還費'));
+await page.screenshot({ path: 'kokusai.png' });
+```
+
+## 撮影スクリプト
+
+`notes/screens/capture.py`（`docs/` を :8765 で配信しておく）。SwiftShader で WebGL を動かし、各画のあとに `__wit.state()` の一部を表示する。コンソールの error・pageerror・読み込みの失敗があれば終了コード 1。
+
+| ファイル | URL |
+|---|---|
+| `top.png` | `?view=top&still=1` |
+| `eye-start.png` | `?view=eye&still=1`（出発点：中小企業対策費） |
+| `eye-through-door.png` | `?view=eye&room=公共事業関係費/住宅都市環境整備事業費&still=1`（戸口越しに次の部屋） |
+| `eye-kokusaihi.png` | `?view=eye&room=国債費&still=1` |
+| `eye-shakaihosho.png` | `?view=eye&room=社会保障関係費&still=1` |
+| `eye-alcove.png` | `?view=eye&room=その他の事項経費/国会&still=1`（くぼみ） |
+| `eye-wall2-1.1.png` | 社会保障関係費、2階層目の壁 1.1m |

@@ -1,17 +1,594 @@
 {
-  "note": "暫定データ。verified=true の値だけが財務省資料で確認済み。P0 の data/budget.json が出来たら置き換える。",
+  "title": "令和8年度一般会計歳出（当初予算）",
   "unit": "億円",
-  "fiscal_year": "令和8年度当初予算（一般会計歳出）",
   "total": 1223092,
+  "sources": [
+    {
+      "label": "令和8年度予算の説明 目次（財務省）",
+      "url": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/20260220.html"
+    },
+    {
+      "label": "令和8年度予算の説明 第1 総説・付 Ⅰ 2 歳出予算主要経費別対前年度比較表（11〜12頁、千円単位）",
+      "url": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf"
+    },
+    {
+      "label": "令和8年度予算の説明 第2 一般会計(A)歳出（16〜56頁、百万円単位）",
+      "url": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf"
+    },
+    {
+      "label": "財政法第46条に基づく国民への財政報告（令和8年度）表4 一般会計歳出予算の主要経費別内訳（億円）",
+      "url": "https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf"
+    }
+  ],
   "children": [
-    {"name": "社会保障関係費", "value": 390559, "verified": true, "source": "https://www.mof.go.jp/policy/budget/fiscal_condition/related_data/202610_04.pdf"},
-    {"name": "国債費", "value": 312758, "verified": true, "source": "https://www.mof.go.jp/about_mof/mof_budget/budget/fy2026/20251226.html",
+    {
+      "name": "社会保障関係費",
+      "value": 390559,
+      "source": "https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10",
       "children": [
-        {"name": "債務償還費", "value": 182086, "verified": true},
-        {"name": "利子及割引料", "value": 130371, "verified": true},
-        {"name": "国債事務取扱費", "value": 300, "verified": true}
-      ]},
-    {"name": "地方交付税交付金等", "value": 208778, "verified": true, "source": "https://www.mof.go.jp/public_relations/finance/202603/202603c.pdf"},
-    {"name": "社会保障関係費以外の一般歳出（内訳は未確認）", "value": 310998, "verified": true, "source": "https://www.mof.go.jp/policy/budget/fiscal_condition/related_data/202610_04.pdf"}
+        {
+          "name": "年金給付費",
+          "value": 139012,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11"
+        },
+        {
+          "name": "医療給付費",
+          "value": 126895,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11"
+        },
+        {
+          "name": "介護給付費",
+          "value": 37806,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11"
+        },
+        {
+          "name": "少子化対策費",
+          "value": 35335,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11"
+        },
+        {
+          "name": "生活扶助等社会福祉費",
+          "value": 47277,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11"
+        },
+        {
+          "name": "保健衛生対策費",
+          "value": 3778,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11"
+        },
+        {
+          "name": "雇用労災対策費",
+          "value": 456,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11"
+        }
+      ]
+    },
+    {
+      "name": "文教及び科学振興費",
+      "value": 60406,
+      "source": "https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10",
+      "children": [
+        {
+          "name": "義務教育費国庫負担金",
+          "value": 17118,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11"
+        },
+        {
+          "name": "科学技術振興費",
+          "value": 14378,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11"
+        },
+        {
+          "name": "文教施設費",
+          "value": 712,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11"
+        },
+        {
+          "name": "教育振興助成費",
+          "value": 26983,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11"
+        },
+        {
+          "name": "育英事業費",
+          "value": 1215,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11"
+        }
+      ]
+    },
+    {
+      "name": "国債費",
+      "value": 312758,
+      "source": "https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10",
+      "children": [
+        {
+          "name": "債務償還費",
+          "value": 182086,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=14"
+        },
+        {
+          "name": "利子及割引料",
+          "value": 130371,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=14"
+        },
+        {
+          "name": "国債事務取扱費",
+          "value": 300,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=14"
+        }
+      ]
+    },
+    {
+      "name": "恩給関係費",
+      "value": 493,
+      "source": "https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10",
+      "children": [
+        {
+          "name": "文官等恩給費",
+          "value": 36,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=15"
+        },
+        {
+          "name": "旧軍人遺族等恩給費",
+          "value": 400,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=15"
+        },
+        {
+          "name": "恩給支給事務費",
+          "value": 6,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=15"
+        },
+        {
+          "name": "遺族及び留守家族等援護費",
+          "value": 51,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=15"
+        }
+      ]
+    },
+    {
+      "name": "地方交付税交付金等",
+      "value": 208778,
+      "source": "https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10",
+      "children": [
+        {
+          "name": "地方交付税交付金",
+          "value": 200622,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11"
+        },
+        {
+          "name": "地方特例交付金",
+          "value": 8156,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11"
+        }
+      ]
+    },
+    {
+      "name": "防衛関係費",
+      "value": 89843,
+      "source": "https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10",
+      "children": [
+        {
+          "name": "防衛本省",
+          "value": 80679,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=19"
+        },
+        {
+          "name": "地方防衛局",
+          "value": 233,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=19"
+        },
+        {
+          "name": "防衛装備庁",
+          "value": 8931,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=19"
+        }
+      ]
+    },
+    {
+      "name": "公共事業関係費",
+      "value": 61078,
+      "source": "https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10",
+      "children": [
+        {
+          "name": "治山治水対策事業費",
+          "value": 9679,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=11"
+        },
+        {
+          "name": "道路整備事業費",
+          "value": 16783,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "港湾空港鉄道等整備事業費",
+          "value": 4179,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "住宅都市環境整備事業費",
+          "value": 7321,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "公園水道廃棄物処理等施設整備費",
+          "value": 2444,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "農林水産基盤整備事業費",
+          "value": 6137,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "社会資本総合整備事業費",
+          "value": 13126,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "推進費等",
+          "value": 789,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "災害復旧等事業費",
+          "value": 618,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        }
+      ]
+    },
+    {
+      "name": "経済協力費",
+      "value": 5108,
+      "source": "https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10",
+      "children": [
+        {
+          "name": "内閣府所管",
+          "value": 2,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=32"
+        },
+        {
+          "name": "外務省所管",
+          "value": 3799,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=33"
+        },
+        {
+          "name": "財務省所管",
+          "value": 870,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=33"
+        },
+        {
+          "name": "文部科学省所管",
+          "value": 284,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=33"
+        },
+        {
+          "name": "厚生労働省所管",
+          "value": 113,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=33"
+        },
+        {
+          "name": "経済産業省所管",
+          "value": 40,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=33"
+        }
+      ]
+    },
+    {
+      "name": "中小企業対策費",
+      "value": 1700,
+      "source": "https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10",
+      "children": [
+        {
+          "name": "財務省所管",
+          "value": 599,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=34"
+        },
+        {
+          "name": "厚生労働省所管",
+          "value": 21,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=34"
+        },
+        {
+          "name": "経済産業省所管",
+          "value": 1079,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=34"
+        }
+      ]
+    },
+    {
+      "name": "エネルギー対策費",
+      "value": 8001,
+      "source": "https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10",
+      "children": [
+        {
+          "name": "国際原子力機関分担金等",
+          "value": 59,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=34"
+        },
+        {
+          "name": "核不拡散・核セキュリティ関連業務等",
+          "value": 8,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=34"
+        },
+        {
+          "name": "国立研究開発法人日本原子力研究開発機構運営費交付金",
+          "value": 365,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=34"
+        },
+        {
+          "name": "エネルギー対策特別会計エネルギー需給勘定へ繰入",
+          "value": 3811,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=34"
+        },
+        {
+          "name": "エネルギー対策特別会計電源開発促進勘定へ繰入",
+          "value": 3043,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=34"
+        },
+        {
+          "name": "エネルギー対策特別会計原子力損害賠償支援勘定へ繰入",
+          "value": 715,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=34"
+        }
+      ]
+    },
+    {
+      "name": "食料安定供給関係費",
+      "value": 12729,
+      "source": "https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10",
+      "children": [
+        {
+          "name": "国内食料供給対策費等",
+          "value": 6684,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "食料自給力確保対策費等",
+          "value": 3311,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "知的財産保護・活用推進費",
+          "value": 4,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "動植物防疫対策費等",
+          "value": 92,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "食料供給確保対策費",
+          "value": 1,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "輸入安定化促進対策費",
+          "value": 0,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "国際戦略対策費",
+          "value": 120,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "農林水産物・食品輸出促進対策費",
+          "value": 62,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "食品産業海外展開等促進対策費",
+          "value": 2,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "食品アクセス確保対策費",
+          "value": 0,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "食品産業発展対策費",
+          "value": 7,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "農業・食品産業強化対策費",
+          "value": 120,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "食品等取引適正化対策費",
+          "value": 2,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "食品安全・消費者信頼確保対策費等",
+          "value": 99,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "農林水産業環境負荷低減推進費",
+          "value": 6,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "食品産業環境負荷低減対策費",
+          "value": 1,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "多面的機能発揮促進対策費",
+          "value": 814,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "食育推進費",
+          "value": 1,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "食文化保護・継承対策費",
+          "value": 0,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "消費者行動変容促進費",
+          "value": 0,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=36"
+        },
+        {
+          "name": "農山漁村活性化対策費",
+          "value": 170,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=37"
+        },
+        {
+          "name": "森林整備・保全費等",
+          "value": 174,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=37"
+        },
+        {
+          "name": "林業振興対策費",
+          "value": 50,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=37"
+        },
+        {
+          "name": "林産物供給等振興対策費",
+          "value": 19,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=37"
+        },
+        {
+          "name": "森林整備・林業等振興対策費",
+          "value": 65,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=37"
+        },
+        {
+          "name": "水産資源管理対策費等",
+          "value": 262,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=37"
+        },
+        {
+          "name": "水産業振興対策費等",
+          "value": 408,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=37"
+        },
+        {
+          "name": "漁村活性化対策費",
+          "value": 43,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=37"
+        },
+        {
+          "name": "水産業強化対策費",
+          "value": 18,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=37"
+        },
+        {
+          "name": "その他",
+          "value": 193,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu3.pdf#page=37"
+        }
+      ]
+    },
+    {
+      "name": "その他の事項経費",
+      "value": 61640,
+      "source": "https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10",
+      "children": [
+        {
+          "name": "皇室費",
+          "value": 126,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "国会",
+          "value": 1354,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "裁判所",
+          "value": 3495,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "会計検査院",
+          "value": 169,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "内閣",
+          "value": 1215,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "内閣府",
+          "value": 7279,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "デジタル庁",
+          "value": 5198,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "防災庁",
+          "value": 24,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "総務省",
+          "value": 2728,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "法務省",
+          "value": 7881,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "外務省",
+          "value": 3905,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "財務省",
+          "value": 11097,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "文部科学省",
+          "value": 2129,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "厚生労働省",
+          "value": 2432,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "農林水産省",
+          "value": 2230,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "経済産業省",
+          "value": 1474,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "国土交通省",
+          "value": 7996,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        },
+        {
+          "name": "環境省",
+          "value": 907,
+          "source": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2026/tousyoyosetsu2.pdf#page=12"
+        }
+      ]
+    },
+    {
+      "name": "予備費",
+      "value": 10000,
+      "source": "https://www.mof.go.jp/policy/budget/report/46_report/r08.pdf#page=10"
+    }
   ]
 }

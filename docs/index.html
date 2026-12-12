@@ -12,6 +12,7 @@
     #status { position: fixed; left: 12px; bottom: 12px; margin: 0; padding: 6px 10px; border-radius: 4px;
       background: rgba(255, 255, 255, .85); color: #333; font-size: 14px; }
     #status[hidden] { display: none; }
+    #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
   </style>
   <script type="importmap">
   {
@@ -24,7 +25,8 @@
 </head>
 <body>
   <div id="stage" role="img" aria-label="令和8年度一般会計歳出のツリーマップを3D空間にした図"></div>
-  <p id="status">読み込み中…</p>
+  <div id="fade" aria-hidden="true"></div>
+  <p id="status" role="status" aria-live="polite">読み込み中…</p>
   <noscript>このページの表示にはJavaScriptが必要です。</noscript>
   <script type="module" src="./js/main.js"></script>
 </body>
