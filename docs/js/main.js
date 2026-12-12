@@ -303,9 +303,27 @@ async function main() {
 
   // ---------------------------------------------------------------- HUD・案内・読み上げ
   const unitShort = (v) => { const r = v / UNIT.oku; return r >= 1.05 ? `1兆円の立方体 約${r.toFixed(1)}個分` : r >= 0.95 ? '1兆円の立方体と、ほぼ同じ' : unitText(v)[1].replace('この部屋は その', '1兆円の立方体の'); };
+  // 予算のツリー構造のナビゲーション（左上。表示だけ）：13区分を金額の大きい順に並べ、いまいる区分だけ開いて部屋（費目）を見せる
+  const treeEl = $('#tree');
+  const TREE_SECS = [...L.sections].sort((a, b) => b.value - a.value);
+  const TREE_ROOMS = new Map(L.sections.map((sec) => [sec.id, L.rooms.filter((x) => x.sectionId === sec.id).sort((a, b) => b.value - a.value)]));
+  function renderTree(r) {
+    if (!treeEl) return;
+    const row = (cls, name, amt, extra = '') => `<div class="row ${cls}">${extra}<span class="n">${name}</span><span class="a">${amt}</span></div>`;
+    let h = row('root', '国の予算', formatYen(L.statedOku ?? L.totalOku));
+    for (const sec of TREE_SECS) {
+      const on = sec.id === r.sectionId, rooms = TREE_ROOMS.get(sec.id);
+      const single = rooms.length === 1 && rooms[0].selfSection;
+      h += row(`tsec${on ? ' on' : ''}${on && single ? ' here' : ''}`, sec.name, formatYen(sec.value), `<span class="sw" style="--c:${sectionColor(sec.name)}"></span>`);
+      if (on && !single) for (const x of rooms) h += row(`leaf${x.id === r.id ? ' here' : S.visited.has(x.id) ? ' seen' : ''}`, x.name, formatYen(x.value), `<span class="dot">${x.id === r.id ? '●' : ''}</span>`);
+    }
+    h += `<div class="foot">訪れた部屋 ${S.visited.size} / ${L.rooms.length}</div>`;
+    treeEl.innerHTML = h;
+  }
   function updateHud() {
     const r = L.byId.get(S.roomId);
     hudEl.style.setProperty('--sec', sectionColor(r.sectionName));
+    renderTree(r);
     hudEl.querySelector('.sec').textContent = r.selfSection ? `区分：${r.sectionName}` : `${r.sectionName}（${formatYen(r.sectionValue)}）の費目`;
     hudEl.querySelector('.name').textContent = r.name;
     hudEl.querySelector('.amt').textContent = formatYen(r.value);

@@ -69,7 +69,7 @@
     body.is-outside #hint .ops { display: none; }
     #hint kbd { font: 700 11px var(--ui); padding: 0 4px; border: 1px solid #5a6474; border-radius: 3px; background: #1f2630; color: #e6e9ee; }
     /* 最初の案内（消えたら読み上げにも残らない） */
-    #toast { position: fixed; z-index: 12; left: 10px; top: 124px; width: max-content; max-width: min(300px, calc(100vw - 24px)); text-align: left;
+    #toast { position: fixed; z-index: 12; left: 50%; transform: translateX(-50%); top: auto; bottom: 92px; width: max-content; max-width: min(300px, calc(100vw - 24px)); text-align: left;
       padding: 12px 16px; border-radius: 10px; background: rgba(13, 16, 22, .88); border: 1px solid rgba(255, 255, 255, .12); color: #f1f3f6; font-size: 16px; line-height: 1.6;
       transition: opacity .6s, visibility 0s; pointer-events: none; }
     #toast[hidden] { display: block; opacity: 0; visibility: hidden; transition: opacity .6s, visibility 0s .6s; }
@@ -108,7 +108,7 @@
       #mini { top: 64px; bottom: auto; }
       #mini canvas { width: 104px; height: 96px; }
       #mini .cap { font-size: 9.5px; }
-      #toast { font-size: 15px; top: auto; bottom: 138px; left: 10px; right: 10px; width: auto; max-width: none; }
+      #toast { font-size: 15px; top: auto; bottom: 138px; left: 10px; right: 10px; width: auto; max-width: none; transform: none; }
       #legend { top: auto; bottom: 64px; left: 12px; right: 12px; max-width: none; font-size: 12px; }
       #legend .source { display: none; }
     }
@@ -122,6 +122,27 @@
     #entry .note { font-size: 13px; color: #9aa3b0; margin-top: 1.4em; }
     #entry button { margin-top: 1.6em; font: inherit; font-size: 20px; font-weight: 800; padding: .7em 2.2em; border-radius: 999px; border: 0; background: #f1f3f6; color: #10141b; cursor: pointer; }
     #entry button:focus-visible { outline: 3px solid #7fb6ff; outline-offset: 3px; }
+
+    /* 予算のツリー構造のナビゲーション（左上。表示だけ） */
+    #hud { border-left: 0; padding: 7px 10px 8px 9px; max-width: min(250px, calc(100vw - 150px)); }
+    #tree { font-size: 11px; line-height: 1.5; color: #aab3c0; }
+    #tree .row { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+    #tree .row .n { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    #tree .row .a { flex: 0 0 auto; font-variant-numeric: tabular-nums; color: #8f99a8; }
+    #tree .root { font-weight: 800; color: #e6e9ee; margin-bottom: 2px; }
+    #tree .root .a { color: #c3c9d3; }
+    #tree .sw { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 2px; background: var(--c, #888); transform: translateY(-1px); }
+    #tree .tsec.on { color: #e6e9ee; font-weight: 700; }
+    #tree .tsec.on .a { color: #c3c9d3; }
+    #tree .leaf { padding-left: 14px; font-size: 10.5px; }
+    #tree .leaf .dot { flex: 0 0 auto; width: 7px; text-align: center; color: transparent; }
+    #tree .leaf.seen { color: #c3c9d3; }
+    #tree .here { color: #fff; font-weight: 800; }
+    #tree .here .a { color: #fff; }
+    #tree .here .dot { color: #fff; }
+    #tree .more { padding-left: 12px; color: #7d8795; font-size: 10px; }
+    #tree .foot { margin-top: 4px; padding-top: 3px; border-top: 1px solid rgba(255,255,255,.12); font-size: 10px; color: #8f99a8; }
+    @media (max-width: 640px) { #hud { max-width: min(210px, calc(100vw - 150px)); } #tree .tsec:not(.on) { display: none; } }
   </style>
   <script type="importmap">
   {
@@ -140,13 +161,18 @@
   <h1 class="sr-only">walk-in-treemap：令和8年度一般会計歳出（122.3兆円）の部屋を歩く</h1>
   <div id="stage" tabindex="0" role="application" aria-roledescription="3Dの部屋" aria-label="予算の部屋の中。矢印キーを押している間見回し、W・Sを押している間前後に歩きます。Tabキーで、この部屋のハッチ（隣の部屋への入口）を順に選び、Enterで移動します。Oキーで外へ出ます。"></div>
   <nav id="hatchnav" class="sr-only" aria-label="この部屋のハッチ（隣の部屋への入口）"><ul></ul></nav>
-  <section id="hud" class="panel" aria-label="いまいる部屋">
-    <div class="sec"></div>
-    <div class="name"></div>
-    <div class="amt"></div>
-    <div class="unit"></div>
-    <div class="dims"></div>
-    <div class="visited"></div>
+  <section id="hud" class="panel" aria-label="いまいる部屋と、予算の構造">
+    <!-- 予算のツリー構造のナビゲーション（表示だけ。押しても移動しない）。作者の決定 2026-12-12 -->
+    <div id="tree" aria-hidden="true"></div>
+    <!-- 読み上げ用と検査用に、いまいる部屋の文字の情報は残す（画面には出さない） -->
+    <div class="sr-only">
+      <div class="sec"></div>
+      <div class="name"></div>
+      <div class="amt"></div>
+      <div class="unit"></div>
+      <div class="dims"></div>
+      <div class="visited"></div>
+    </div>
     <button id="items-btn" type="button" aria-controls="items" aria-expanded="false" hidden>内訳を見る</button>
   </section>
   <section id="items" class="panel" hidden aria-label="この部屋の内訳">
