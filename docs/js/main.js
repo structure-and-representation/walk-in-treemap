@@ -10,7 +10,7 @@ import {
   roomColors, createRoom3D, disposeRoom3D, dressRoom, reorientRoom, makeWallMaterial, setHatchState, highlightHatch,
   hatchLights, setLightUniforms, applyRoomLight, lightAtCPU, BG_INSIDE, formatAmount, listHeading, unitText, unitFrameOf, UNIT, HILITE, SEE,
 } from './room.js';
-import { setRevealCheck } from './room.js';
+import { setRevealCheck, TEXTS, fadeLabel } from './room.js';
 import { buildTransit, buildWalk, homeOf, frameTurns, dirOf, yawOf, pitchOf, mixAngle, standEye, floorSpot, floorMargin, overFloorHole, MIN_FLOOR_CLEAR } from './motion.js';
 import { createMinimap } from './minimap.js';
 import { buildOutside } from './outside.js';
@@ -294,11 +294,22 @@ async function main() {
     const txt = `床の高さ ${Math.max(0, r.inner.min[1]).toFixed(1)}m（全体 ${L.edge.toFixed(1)}m）`;
     if (miniCap.textContent !== txt) miniCap.textContent = txt;
   }
+  /** 行き先ラベルは、近づいたときか、選んでいるときだけ出す（壁の文字を減らす） */
+  function fadeLabels() {
+    const r3 = R(S.roomId); if (!r3) return;
+    for (const obj of r3.hatchObjs.values()) {
+      if (!obj.label) continue;
+      const c = obj.worldCenter, d = Math.hypot(camera.position.x - c[0], camera.position.y - c[1], camera.position.z - c[2]);
+      const on = obj.h.id === S.hover || obj.h.id === S.selected;
+      const x = Math.min(1, Math.max(0, (TEXTS.labelFar - d) / (TEXTS.labelFar - TEXTS.labelNear)));
+      fadeLabel(obj, on ? 1 : x * x * (3 - 2 * x));
+    }
+  }
   function render() {
     dirty = false;
     checkOrientation();
     applyCamera();
-    if (!isOutsideMode()) cull();
+    if (!isOutsideMode()) { cull(); fadeLabels(); }
     drawMinimap();
     if (outside.group.visible) outside.faceCamera(camera, vp);
     renderer.render(scene, camera);
@@ -319,14 +330,17 @@ async function main() {
     if (!treeEl) return;
     const row = (cls, name, amt, extra = '') => `<div class="row ${cls}">${extra}<span class="n">${name}</span><span class="a">${amt}</span></div>`;
     let h = row('root', '国の予算', formatYen(L.statedOku ?? L.totalOku));
+    const meta = `<div class="meta">${formatDims(r)}<br>${unitShort(r.value)}</div>`;
     for (const sec of TREE_SECS) {
       const on = sec.id === r.sectionId, rooms = TREE_ROOMS.get(sec.id);
       const single = rooms.length === 1 && rooms[0].selfSection;
       h += row(`tsec${on ? ' on' : ''}${on && single ? ' here' : ''}`, sec.name, formatYen(sec.value), `<span class="sw" style="--c:${sectionColor(sec.name)}"></span>`);
       if (on && SECTION_NOTES[sec.name]) h += `<div class="note">${SECTION_NOTES[sec.name]}</div>`;
+      if (on && single) h += meta;
       if (on && !single) for (const x of rooms) {
         const open = revealed(x.id);
         h += row(`leaf${x.id === r.id ? ' here' : open ? ' seen' : ' hid'}`, open ? x.name : '？？？', open ? formatYen(x.value) : '', `<span class="dot">${x.id === r.id ? '●' : ''}</span>`);
+        if (x.id === r.id) h += meta;
       }
     }
     h += `<div class="foot">訪れた部屋 ${S.visited.size} / ${L.rooms.length}</div>`;

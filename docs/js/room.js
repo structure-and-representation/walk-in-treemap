@@ -345,6 +345,8 @@ function partitionRect(f, p) {
   return { u0: Math.min(la[0], lb[0]), u1: Math.max(la[0], lb[0]), v0: Math.min(la[1], lb[1]), v1: Math.max(la[1], lb[1]), p };
 }
 /** 仕切りの見え方（案B）。alpha：半透明の面の不透明度（0 なら面を作らない）。frame：部屋の境の枠の幅（m） */
+// 壁の文字を減らす（案A）：壁は名前と金額だけ。寸法と1兆円との比較はナビへ。隣の部屋の文字は出さない。行き先ラベルは近づくか選ぶと出る
+export const TEXTS = { info: false, unit: false, neighborNames: false, labelNear: 6, labelFar: 9.5 };
 export const SEE = { floor: 0.9, wall: 0.06, ceiling: 0, frame: 0.03, frameDl: -0.02, frameK: 0.55, textDim: 0.18 };
 /** 仕切りの枠：長方形の4辺に、面から壁の厚みの半分（境まで）の深さの細い角柱。部屋ごとに1つのジオメトリにまとめる */
 function frameGeometry(f, rects, depth, w) {
@@ -854,7 +856,7 @@ function buildTexts(R, L, fw, keys, out, full) {
 
   // 2. 1兆円の立方体の枠に添える文字（床。枠の中、隅の近く）
   const U = R.unit;
-  if (U && want(floorF)) {
+  if (U && want(floorF) && TEXTS.unit) {
     const fr = textFrame(floorF, fw);
     const lines = U.text;
     const ext = [U.clip.max[0] - U.clip.min[0], U.clip.max[2] - U.clip.min[2]];
@@ -1007,7 +1009,7 @@ function buildTexts(R, L, fw, keys, out, full) {
 
   // 5. 部屋の名前（各面。どの方向を向いても読めるように）
   const info = `${room.sectionName}${room.selfSection ? '' : 'の費目'}　${formatDims(room)}`;
-  for (const f of faces) {
+  for (const f of (full || TEXTS.neighborNames) ? faces : []) {
     if (!want(f) || (R.listFace && R.listFace.key === f.key)) continue;
     const fr = textFrame(f, fw);
     let maxF, cands;
@@ -1035,7 +1037,7 @@ function buildTexts(R, L, fw, keys, out, full) {
     const shown = isRevealed(room.id);
     const amtText = isUnitRoom ? '1兆円' : shown ? formatYen(room.value) : '？';
     const amtK = isUnitRoom ? 1.15 : 0.62;
-    const infoText = isUnitRoom ? `費目は「予備費」　${formatDims(room)}` : shown ? info : `${room.sectionName}${room.selfSection ? '' : 'の費目'}`;
+    const infoText = isUnitRoom ? (TEXTS.info ? `費目は「予備費」　${formatDims(room)}` : '費目は「予備費」') : !TEXTS.info ? '' : shown ? info : `${room.sectionName}${room.selfSection ? '' : 'の費目'}`;
     let lines = null;
     const sizeOf = (F) => {
       lines = isUnitRoom ? ['この部屋が'] : wrapName(room.name, Math.max(4, (f.uLen * 0.85) / F), 3);
@@ -1054,7 +1056,7 @@ function buildTexts(R, L, fw, keys, out, full) {
     ta.position.y = top - lines.length * F * 1.12 - amtF * 0.05;
     const ti = makeText({ text: infoText, size: infoF, color: SPACE.textDark, outline: null, anchorY: 'top' });
     ti.position.y = top - lines.length * F * 1.12 - amtF * 1.2 - infoF * 0.3;
-    g.add(tn, ta, ti);
+    g.add(tn, ta); if (infoText) g.add(ti);
     g.name = `name ${f.key}`;
     R.group.add(track(placeOnFace(g, toWorld(f, got.c, 0.03), fr.right, fr.up, f.n), f, 'name'));
     reserved.get(f.key).push(got.rect);
@@ -1191,4 +1193,17 @@ export function styleLabel(obj, on) {
   else { t.color = v ? 0x5f6672 : SPACE.textDark; t.outlineColor = SPACE.textDarkOutline; t.outlineOpacity = v ? 0.6 : 0.9; }
   t.fontSize = t.userData.fs0 ?? (t.userData.fs0 = t.fontSize);
   if (on) t.fontSize = t.userData.fs0 * 1.15;
+  t.userData.oo = t.outlineOpacity;
+  fadeLabel(obj, obj.labelK ?? 1);
+}
+/** 行き先ラベルの濃さ（0〜1）。近づくか選ぶと出る */
+export function fadeLabel(obj, k) {
+  const t = obj.label;
+  if (!t) return;
+  obj.labelK = k;
+  t.fillOpacity = k;
+  t.outlineOpacity = (t.userData.oo ?? 0.9) * k;
+  if (obj.labelGroup) obj.labelGroup.visible = k > 0.02;
+  const plate = obj.labelGroup?.userData.plate;
+  if (plate) { plate.visible = k > 0.02; plate.material.opacity = 0.8 * k; }
 }
