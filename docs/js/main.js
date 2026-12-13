@@ -1,6 +1,7 @@
 // walk-in-treemap：箱の部屋が上下左右前後に積み重なった3Dツリーマップの中を、床を歩き、ハッチを選んで渡り歩く。
 // URL：?still=1（撮影用。描画ループを止め、__cube の関数で1フレームずつ描く）、?min=500（まとめる下限、億円）、?room=ID（最初の部屋）、
 //      ?reduced=1|0（動きを減らす設定を上書き。既定は端末の prefers-reduced-motion）
+import { SECTION_NOTES } from '../data/section-notes.js';
 import * as THREE from 'three';
 import { insideRoom, formatDims } from './layout3d.js';
 import { loadLayout } from './layoutCache.js';
@@ -322,6 +323,7 @@ async function main() {
       const on = sec.id === r.sectionId, rooms = TREE_ROOMS.get(sec.id);
       const single = rooms.length === 1 && rooms[0].selfSection;
       h += row(`tsec${on ? ' on' : ''}${on && single ? ' here' : ''}`, sec.name, formatYen(sec.value), `<span class="sw" style="--c:${sectionColor(sec.name)}"></span>`);
+      if (on && SECTION_NOTES[sec.name]) h += `<div class="note">${SECTION_NOTES[sec.name]}</div>`;
       if (on && !single) for (const x of rooms) {
         const open = revealed(x.id);
         h += row(`leaf${x.id === r.id ? ' here' : open ? ' seen' : ' hid'}`, open ? x.name : '？？？', open ? formatYen(x.value) : '', `<span class="dot">${x.id === r.id ? '●' : ''}</span>`);
